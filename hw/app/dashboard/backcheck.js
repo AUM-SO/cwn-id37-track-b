@@ -53,32 +53,53 @@ function parseArgs(argv) {
 const BLUR_CSS = fs.readFileSync(path.join(__dirname, "blur.css"), "utf8");
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-async function prepare(page, a) {
-  await page.addStyleTag({ content: BLUR_CSS + `
+// The guard + blur live in an init script: it runs at document start on EVERY navigation, hides the page until
+// 1.5 s after <body> exists, then re-applies the blur on every DOM mutation and every 100 ms (the Billing page loads
+// its numbers late and re-renders), so no frame ever shows an e-mail, a balance or a key.
+function installGuard(page, a) {
+  const css = BLUR_CSS + `
     [data-testid="credit-usage-section"]{filter:none !important;-webkit-filter:none !important} /* usage per instance, not the balance */
+    html:not(.hw-ready){visibility:hidden !important}
     #hw-corner{position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#111;color:#fff;
-      font:600 15px/1.35 monospace;padding:8px 12px;border-radius:6px;opacity:.92}` });
-  return page.evaluate(({ nonce, tag }) => {
+      font:600 15px/1.35 monospace;padding:8px 12px;border-radius:6px;opacity:.92}`;
+  return page.addInitScript(({ nonce, tag, css }) => {
     const mail = /[\w.+-]+@[\w-]+\.[\w.]+/;
     const key = /\b[0-9a-f]{32,}\b|\b[A-Za-z0-9_-]{40,}\b/i;
     const bal = /(balance|credit|คงเหลือ)/i;
-    let n = 0;
-    for (const el of document.querySelectorAll("body *")) {
-      const own = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(" ");
-      if (mail.test(own) || key.test(own)) { el.classList.add("hw-blur"); n++; }
-      if (bal.test(own) && own.length < 60) {
-        el.classList.add("hw-blur"); n++;
-        if (el.nextElementSibling && el.nextElementSibling.textContent.length < 40) el.nextElementSibling.classList.add("hw-blur");
+    const money = /^\s*\$-?[\d.,]+\s*(\/\s*(Hr|Day))?\s*$/i;
+    const ensureStyle = () => { if (document.documentElement && !document.getElementById("hw-style")) { const st = document.createElement("style"); st.id = "hw-style"; st.textContent = css; document.documentElement.appendChild(st); } };
+    window.__hwN = 0;
+    const apply = () => {
+      ensureStyle();
+      if (!document.body) return;
+      for (const el of document.querySelectorAll("body *")) {
+        if (el.classList.contains("hw-blur") || el.id === "hw-corner") continue;
+        const own = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(" ");
+        const inRows = el.closest("table, [role=row], [role=grid], [data-testid=credit-usage-section], svg");
+        if (mail.test(own) || key.test(own) || (bal.test(own) && own.length < 60) ||
+            (money.test(own) && !inRows) || (/^\s*Credit:/i.test(el.textContent || "") && (el.textContent || "").length < 30)) {
+          el.classList.add("hw-blur"); window.__hwN++;
+          if (bal.test(own) && el.nextElementSibling && el.nextElementSibling.textContent.length < 40) el.nextElementSibling.classList.add("hw-blur");
+        }
       }
-    }
-    for (const i of document.querySelectorAll("input, textarea")) if (mail.test(i.value || "") || key.test(i.value || "")) { i.classList.add("hw-blur"); n++; }
-    let c = document.getElementById("hw-corner");
-    if (!c) { c = document.createElement("div"); c.id = "hw-corner"; document.body.appendChild(c); }
-    const tick = () => { c.textContent = `UTC ${new Date().toISOString().replace("T", " ").slice(0, 19)} · nonce ${nonce} · ${tag}`; };
-    tick(); setInterval(tick, 500);
-    return n;
-  }, { nonce: a.nonce, tag: a.tag });
+      for (const i of document.querySelectorAll("input, textarea")) if (mail.test(i.value || "") || key.test(i.value || "") || /^-?[\d.]+$/.test(i.value || "")) i.classList.add("hw-blur");
+      let c = document.getElementById("hw-corner");
+      if (!c) { c = document.createElement("div"); c.id = "hw-corner"; document.body.appendChild(c); }
+      const txt = `UTC ${new Date().toISOString().replace("T", " ").slice(0, 19)} · nonce ${nonce} · ${tag}`;
+      if (c.textContent !== txt) c.textContent = txt;
+    };
+    let bodyAt = 0;
+    const tick = () => {
+      apply(); ensureStyle();
+      if (document.body && !bodyAt) bodyAt = Date.now();
+      if (bodyAt && Date.now() - bodyAt > 1500) document.documentElement.classList.add("hw-ready");
+    };
+    new MutationObserver((ms) => { if (ms.every((m) => m.target.id === "hw-corner" || (m.target.parentNode && m.target.parentNode.id === "hw-corner"))) return; apply(); }).observe(document, { childList: true, subtree: true, characterData: true });
+    setInterval(tick, 100);
+  }, { nonce: a.nonce, tag: a.tag, css });
 }
+
+const prepare = (page) => page.evaluate(() => window.__hwN || 0);
 
 async function main() {
   const a = parseArgs(process.argv);
@@ -90,17 +111,16 @@ async function main() {
   const ctx = await browser.newContext({ storageState: a.state, viewport: { width: 1280, height: 720 },
     recordVideo: { dir, size: { width: 1280, height: 720 } } });
   const page = await ctx.newPage();
-  // nothing is visible until the blur is in place (the video starts with a blank page, never with secrets)
-  await page.addInitScript(() => { document.documentElement.style.visibility = "hidden"; });
+  await installGuard(page, a);
 
   await page.goto(a.billingUrl, { waitUntil: "domcontentloaded" });
   if (/login|signin|sign-in/i.test(page.url())) throw new Error(`not logged in (at ${page.url()}): refresh --state`);
   await page.getByText(/Invoices|Charges|Billing/).first().waitFor({ timeout: 30000 }).catch(() => {});
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(2000);
-  const m1 = await prepare(page, a);
-  await page.evaluate(() => { document.documentElement.style.visibility = "visible"; });
-  const row = page.getByText(new RegExp(`${esc(a.tag)}|\\b${esc(a.instance)}\\b`)).first();
+  const m1 = await prepare(page);
+  // not the clock in the corner (it carries the tag too)
+  const row = page.getByText(new RegExp(`${esc(a.tag)}|\\b${esc(a.instance)}\\b`)).filter({ hasNotText: /nonce/ }).first();
   const found = await row.count().then((n) => n > 0).catch(() => false);
   if (found) {
     await row.scrollIntoViewIfNeeded().catch(() => {});
@@ -110,13 +130,12 @@ async function main() {
   }
   await page.waitForTimeout(a.billingS * 1000);
 
-  await page.evaluate(() => { document.documentElement.style.visibility = "hidden"; });
   await page.goto(a.instancesUrl, { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(3000);
-  const m2 = await prepare(page, a);
-  await page.evaluate(() => { document.documentElement.style.visibility = "visible"; });
-  const stillThere = await page.getByText(new RegExp(`${esc(a.tag)}|\\b${esc(a.instance)}\\b`)).count().catch(() => 0);
+  const m2 = await prepare(page);
+  // the clock in the corner carries the tag too, so it is left out of the search
+  const stillThere = await page.evaluate((re) => { const c = document.getElementById("hw-corner"); const t = [...document.body.children].filter((e) => e !== c).map((e) => e.innerText).join(" "); return new RegExp(re).test(t) ? 1 : 0; }, `${esc(a.tag)}|\\b${esc(a.instance)}\\b`).catch(() => 0);
   if (stillThere) console.error(`WARNING: the Instances page still shows ${a.tag} / ${a.instance}: destroy it before recording`);
   await page.waitForTimeout(a.instancesS * 1000);
 
