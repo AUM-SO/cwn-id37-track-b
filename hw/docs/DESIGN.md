@@ -247,7 +247,7 @@ docker compose up -d --build
 
 ### 7.3 ตัวประมวลผลจำลองและ API ทดสอบ
 
-- mock ตอบรูปแบบหัวข้อ 5 จากส่วนนำ `[[<label>:<conf_pct>]]` ตามด้วยช่องว่าง 1 ตัว · ไม่มีส่วนนำ = `neu` 90 · logprob ของค่า `label` = ln((conf_pct + 0.5) ÷ 100) เพื่อให้ปัดลงแล้วได้ค่าเดิม (100 → 0) · หน่วง `MOCK_DELAY_MS` · ข้อความมี `poison` → 500 ทุกครั้ง · `fail2` → 500 เมื่อ `X-Attempt` ≤ 2
+- mock ตอบรูปแบบหัวข้อ 5 จากส่วนนำ `[[<label>:<conf_pct>]]` และช่องว่าง 1 ตัวที่ตามมา (`<label>` เป็นอักขระใดก็ได้ยกเว้น `]` และ `:`) · ไม่มีส่วนนำ = `neu` 90 · logprob ของค่า `label` = ln((conf_pct + 0.5) ÷ 100) เพื่อให้ปัดลงแล้วได้ค่าเดิม (100 → 0) · หน่วง `MOCK_DELAY_MS` · ข้อความมี `poison` → 500 ทุกครั้ง · `fail2` → 500 เมื่อ `X-Attempt` ≤ 2
 - `POST /api/test/reset` และ `POST /api/test/dispatcher {"paused": bool}` ต้องมี `X-Test-Key: hw-test-key` และเปิดเมื่อ `ENABLE_TEST_API=1`
 
 ### 7.4 หน้าเว็บ · data-testid · แอตทริบิวต์
