@@ -1,6 +1,6 @@
 # VoiceOfCustomer · โหมด GPU (AI_MODE=gpu): เว็บ + db บนเครื่องเรา ต่อกับ NGINX ของเครื่องที่เช่าผ่าน SSH tunnel
 #   ssh -N -L 0.0.0.0:18080:127.0.0.1:8080 -p <port> root@<host>        # tunnel ไป NGINX :8080 ของเครื่องที่เช่า
-#   AI_API_KEY=<key จาก /root/.hw-secrets/ai_key.env> VAST_INSTANCE_ID=<id> GIT_COMMIT=<sha สั้น> \
+#   HOST_GW=192.168.65.254 (IPv4 ของเครื่องเราเมื่อ compose รันใน container ซ้อน) AI_API_KEY=<key จาก /root/.hw-secrets/ai_key.env> VAST_INSTANCE_ID=<id> GIT_COMMIT=<sha สั้น> \
 #     docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --no-deps db web
 # ไม่เริ่ม nginx / mock-ai-0 / mock-ai-1 ของโหมดจำลอง · AI_API_KEY ส่งทาง environment ห้ามใส่ในไฟล์นี้
 services:
@@ -12,7 +12,7 @@ services:
       AI_MODEL: ${AI_MODEL:-voc}
       VAST_INSTANCE_ID: ${VAST_INSTANCE_ID:?set VAST_INSTANCE_ID}
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "host.docker.internal:${HOST_GW:-host-gateway}"
     depends_on:
       db:
         condition: service_healthy
