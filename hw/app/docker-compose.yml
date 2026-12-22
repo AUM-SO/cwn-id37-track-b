@@ -1,0 +1,85 @@
+# SiteGate · โหมดจำลอง (AI_MODE=mock)
+#   cp .env.example .env && docker compose up -d --build
+#   เว็บ: http://127.0.0.1:3430   ล็อก NGINX: ./logs/nginx_access.log
+# Services: web (Next.js + Dispatcher) · db (PostgreSQL/Outbox) · nginx (least_conn :8080) · mock-ai-0 · mock-ai-1
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: sitegate
+      POSTGRES_USER: sitegate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sitegate-local}
+      TZ: Asia/Bangkok
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  mock-ai-0:
+    build: ./mock-ai
+    environment:
+      PORT: "8101"
+      SERVER_NAME: mock-ai-0
+      MOCK_DELAY_MS: ${MOCK_DELAY_MS:-200}
+      TZ: Asia/Bangkok
+    restart: unless-stopped
+
+  mock-ai-1:
+    build: ./mock-ai
+    environment:
+      PORT: "8201"
+      SERVER_NAME: mock-ai-1
+      MOCK_DELAY_MS: ${MOCK_DELAY_MS:-200}
+      TZ: Asia/Bangkok
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    environment:
+      STUDENT_TAG: ${STUDENT_TAG:-hw-37a-qc99yz}
+      AI_API_KEY: ${AI_API_KEY:-hw-ai-key}
+      TZ: Asia/Bangkok
+    volumes:
+      - ./nginx/nginx.mock.conf:/etc/nginx/nginx.conf:ro
+      - ./logs:/var/log/nginx
+    depends_on:
+      - mock-ai-0
+      - mock-ai-1
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    image: sitegate-web:local
+    ports:
+      - "127.0.0.1:3430:3000"
+    environment:
+      DATABASE_URL: postgresql://sitegate:${POSTGRES_PASSWORD:-sitegate-local}@db:5432/sitegate
+      AI_MODE: ${AI_MODE:-mock}
+      AI_BASE_URL: ${AI_BASE_URL:-http://nginx:8080}
+      AI_API_KEY: ${AI_API_KEY:-hw-ai-key}
+      ENABLE_TEST_API: ${ENABLE_TEST_API:-1}
+      TEST_KEY: ${TEST_KEY:-hw-test-key}
+      BUG_MODE: ${BUG_MODE:-0}
+      MOCK_DELAY_MS: ${MOCK_DELAY_MS:-200}
+      STUDENT_TAG: ${STUDENT_TAG:-hw-37a-qc99yz}
+      TZ: Asia/Bangkok
+    depends_on:
+      db:
+        condition: service_healthy
+      nginx:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  db-data:

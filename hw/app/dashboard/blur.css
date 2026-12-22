@@ -1,0 +1,15 @@
+/* SiteGate · injected into https://cloud.vast.ai/instances/ by capture.js BEFORE EVERY screenshot.
+   Blurs the e-mail address, the account balance / credit and any API key. Two layers:
+   1. selectors for the places Vast.ai shows them (account menu, balance chip, key fields, inputs)
+   2. .hw-blur, put by capture.js on every element whose own text looks like an e-mail, a balance / credit amount
+      or a long key-like token (the instance's price per hour stays readable: it is needed in panel 1). */
+[class*="email" i], [data-testid*="email" i], a[href^="mailto:"],
+[class*="balance" i], [data-testid*="balance" i], [class*="credit" i], [data-testid*="credit" i],
+[class*="api-key" i], [class*="apikey" i], [class*="api_key" i], [data-testid*="key" i],
+[class*="account" i] [class*="user" i], [class*="avatar" i] + *,
+input[type="password"], input[name*="key" i], input[name*="email" i], textarea[name*="key" i],
+.hw-blur {
+  filter: blur(7px) !important;
+  -webkit-filter: blur(7px) !important;
+}
+input[type="password"], input[name*="key" i], input[name*="email" i] { color: transparent !important; text-shadow: 0 0 8px #888 !important; }
