@@ -1,0 +1,243 @@
+2026-12-22T06:56:47Z
+
+Running 71 tests using 1 worker
+
+  ✓   1 voc.spec.js:39:3 › TC-R1-1 [[neg:79]] ส่งช้า → WARN (1.8s)
+  ✘   2 voc.spec.js:39:3 › TC-R1-2 [[neg:80]] ส่งช้า → ALERT (1.5s)
+  ✓   3 voc.spec.js:39:3 › TC-R1-3 [[neg:81]] ส่งช้า → ALERT (1.6s)
+  ✓   4 voc.spec.js:39:3 › TC-R2-1 [[q:10]] มีสีดำไหม → WARN (1.4s)
+  ✓   5 voc.spec.js:39:3 › TC-R2-2 [[q:99]] มีสีดำไหม → WARN (1.4s)
+  ✓   6 voc.spec.js:39:3 › TC-R3-1 [[pos:49]] ใช้ได้ → WARN (1.4s)
+  ✘   7 voc.spec.js:39:3 › TC-R3-2 [[pos:50]] ใช้ได้ → OK (1.5s)
+  ✓   8 voc.spec.js:39:3 › TC-R3-3 [[pos:51]] ใช้ได้ → OK (1.5s)
+  ✓   9 voc.spec.js:39:3 › TC-R3-4 [[neu:49]] ใช้ได้ → WARN (1.4s)
+  ✘  10 voc.spec.js:39:3 › TC-R3-5 [[neu:50]] ใช้ได้ → OK (1.4s)
+  ✓  11 voc.spec.js:39:3 › TC-R3-6 [[neu:51]] ใช้ได้ → OK (1.5s)
+  ✓  12 voc.spec.js:39:3 › TC-R4-1 ดี → INVALID (1.5s)
+  ✓  13 voc.spec.js:39:3 › TC-R4-2 ดีๆ → OK (1.5s)
+  ✓  14 voc.spec.js:39:3 › TC-R4-3 ดีนะ → OK (1.5s)
+  ✓  15 voc.spec.js:39:3 › TC-R4-4 [[xx:90]] ส่งช้า → INVALID (1.6s)
+  ✓  16 voc.spec.js:39:3 › TC-PRI-1 [[neg:95]] แย → INVALID (1.6s)
+  ✓  17 voc.spec.js:39:3 › TC-MOCK-1 สินค้าถึงแล้ว → OK (1.5s)
+  ✓  18 voc.spec.js:47:1 › TC-AUTH-1 ล็อกอินครบ 4 บัญชี (959ms)
+  ✓  19 voc.spec.js:55:1 › TC-AUTH-2 รหัสผิดเข้าไม่ได้ (431ms)
+  ✓  20 voc.spec.js:61:1 › TC-HEALTH-1 /api/health (316ms)
+  ✓  21 voc.spec.js:70:3 › TC-G1-1 ชุดปกติ 29 ข้อความ (2.4s)
+  ✓  22 voc.spec.js:70:3 › TC-G1-2 ชุดปกติ 30 ข้อความ (2.3s)
+  ✓  23 voc.spec.js:70:3 › TC-G1-3 ชุดปกติ 31 ข้อความ (591ms)
+  ✓  24 voc.spec.js:86:1 › TC-G1-4 กล่องข้อความว่าง → ปฏิเสธ (627ms)
+  ✓  25 voc.spec.js:101:3 › TC-G2-1 499 ตัวอักษร → รับ (1.5s)
+  ✓  26 voc.spec.js:101:3 › TC-G2-2 500 ตัวอักษร → รับ (1.4s)
+  ✓  27 voc.spec.js:101:3 › TC-G2-3 501 ตัวอักษรในชุด → ปฏิเสธทั้งชุด (613ms)
+  ✓  28 voc.spec.js:101:3 › TC-G2-4 บรรทัดว่างแทรก → ปฏิเสธทั้งชุด (619ms)
+  ✓  29 voc.spec.js:101:3 › TC-G2-5 ส่วนนำไม่นับในเพดาน 500 → รับ (1.6s)
+  ✓  30 voc.spec.js:112:3 › TC-G3-1 ชุดด่วน 4 ข้อความ (1.5s)
+  ✓  31 voc.spec.js:112:3 › TC-G3-2 ชุดด่วน 5 ข้อความ (1.5s)
+  ✓  32 voc.spec.js:112:3 › TC-G3-3 ชุดด่วน 6 ข้อความ (620ms)
+  ✓  33 voc.spec.js:129:1 › TC-G4-1 ลำดับด่วน 4 : 1 ด้วย data-seq (2.0s)
+  ✓  34 voc.spec.js:148:1 › TC-G5-1 fail2 → OK หลังลอง 3 ครั้ง (2.2s)
+  ✓  35 voc.spec.js:151:1 › TC-G5-2 poison → ERROR · รายการอื่นในชุดได้ผล (1.5s)
+  ✓  36 voc.spec.js:167:3 › TC-G6-1 ค้าง 170 แล้วส่ง 29 (P+n = 199) (917ms)
+  ✘  37 voc.spec.js:167:3 › TC-G6-2 ค้าง 170 แล้วส่ง 30 (P+n = 200) (724ms)
+  ✓  38 voc.spec.js:167:3 › TC-G6-3 ค้าง 171 แล้วส่ง 30 (P+n = 201) (821ms)
+  ✘  39 voc.spec.js:180:1 › TC-G6-4 คิวปกติเต็ม 200 ชุดด่วนยังรับ (785ms)
+  ✘  40 voc.spec.js:189:1 › TC-G6-5 ค้างปกติ 170 + ด่วน 5 แล้วส่งปกติ 30 → รับ (ด่วนไม่ถูกนับใน P) (951ms)
+  ✓  41 voc.spec.js:198:1 › TC-G6-6 ค้างปกติ 180 แล้วส่ง 29 (209) → 429 · Retry-After 120 (841ms)
+  ✓  42 voc.spec.js:225:1 › TC-G8-1 เหตุผล 9 ตัวอักษร → ปฏิเสธ (3.7s)
+  ✓  43 voc.spec.js:233:3 › TC-G8-2 เหตุผล 10 ตัวอักษร → รับ (3.2s)
+  ✓  44 voc.spec.js:233:3 › TC-G8-3 เหตุผล 11 ตัวอักษร → รับ (2.6s)
+  ✓  45 voc.spec.js:242:1 › TC-G8-4 เหตุผลมีช่องว่างหัวท้าย (9 ตัวหลังตัด) → ปฏิเสธ (2.5s)
+  ✓  46 voc.spec.js:248:1 › TC-G8-5 เหตุผลภาษาไทย 9 และ 10 ตัว (สระและวรรณยุกต์นับ 1) (4.1s)
+  ✓  47 voc.spec.js:272:1 › TC-G9-1 OK 3 + ALERT 2 → 60.0 ไม่แดง (1.9s)
+  ✓  48 voc.spec.js:278:1 › TC-G9-2 OK 4 + ALERT 3 → 57.1 แดง · ไม่นับ INVALID (2.1s)
+  ✓  49 voc.spec.js:284:1 › TC-G9-3 INVALID อย่างเดียว → NA (1.8s)
+  ✓  50 voc.spec.js:290:1 › TC-G9-4 แก้ ALERT เป็น OK แล้วอัตราเปลี่ยน (2.5s)
+  ✓  51 voc.spec.js:304:1 › TC-G9-5 OK 1 + ALERT 15 = 6.25 → ปัดครึ่งขึ้นเป็น 6.3 (1.7s)
+  ✓  52 voc.spec.js:319:1 › TC-G9-6 ทุกสถานะ: OK 3 + WARN 1 + ALERT 1 + INVALID 1 + ERROR 1 → 60.0 ไม่นับ INVALID และ ERROR (1.6s)
+  ✓  53 voc.spec.js:325:1 › TC-G9-7 รายงานแยกหน่วยงาน: U1 60.0 ไม่แดง · U2 57.1 แดง · CSV 2 แถวตรงกัน (2.0s)
+  ✓  54 voc.spec.js:338:1 › TC-G11-1 CSV ตรงกับ report-row (2.2s)
+  ✓  55 voc.spec.js:355:1 › TC-G12-1 staff2 ไม่เห็นรายการของ U1 (1.1s)
+  ✓  56 voc.spec.js:363:1 › TC-G12-2 admin1 ส่งงานไม่ได้ (792ms)
+  ✓  57 voc.spec.js:370:1 › TC-G12-3 staff1 เปิด /telemetry ไม่ได้ (701ms)
+  ✓  58 voc.spec.js:375:1 › TC-G12-4 staff1 ไม่เห็นปุ่มแก้ผล (1.9s)
+  ✓  59 voc.spec.js:390:1 › TC-G10-1 OK 82 + ALERT 55 → 59.9 แดง (6.5s)
+  ✓  60 voc.spec.js:396:1 › TC-G10-2 OK 83 + ALERT 55 → 60.1 ไม่แดง (6.2s)
+  ✓  61 voc.spec.js:410:1 › TC-G12-5 admin1 แก้ผลไม่ได้ (1.8s)
+  ✓  62 voc.spec.js:418:1 › TC-G12-6 staff1 เปิดกล่องแก้ผลตรงไม่ได้ · สถานะไม่เปลี่ยน (1.5s)
+  ✓  63 voc.spec.js:434:1 › TC-LB-1 ชุด 30 ข้อความกระจาย 2 upstream (2.5s)
+  ✓  64 voc.spec.js:442:1 › TC-FO-1 หยุด mock-ai-1 แล้ว 20 ข้อความไม่เป็น ERROR (15.2s)
+  ✓  65 voc.spec.js:454:1 › TC-STAMP-1 build-stamp ทุกหน้า (939ms)
+  ✘  66 voc.spec.js:470:1 › TC-BATCH-1 ชุด 17 ข้อความ: data-item 1…17 ตรงกับบรรทัด · ก่อนถูกหยิบเป็น QUEUED และ data-seq ว่าง (1.5s)
+  ✓  67 voc.spec.js:485:1 › TC-RES-1 /results แสดง 330 แถวในหน้าเดียว ใหม่อยู่บน (21.4s)
+  ✓  68 voc.spec.js:496:1 › TC-RES-2 ?sort=priority ดันข้อความบ่นขึ้นก่อน (1.7s)
+  ✓  69 voc.spec.js:507:1 › TC-RES-3 ข้อความที่มีแท็ก HTML แสดงเป็นตัวอักษร ไม่ถูกรัน (1.5s)
+  ✓  70 voc.spec.js:515:1 › TC-PRIV-1 /telemetry ไม่แสดงข้อความลูกค้า (1.7s)
+  ✓  71 voc.spec.js:523:1 › TC-KEY-1 เรียกโมเดลโดยไม่มี key หรือ key ผิด → 401 (467ms)
+
+
+  1) voc.spec.js:39:3 › TC-R1-2 [[neg:80]] ส่งช้า → ALERT ──────────────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "ALERT"
+    Received: "WARN"
+
+      39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {
+      40 |     const row = await rowFor(page, text);
+    > 41 |     expect(row.status).toBe(want);
+         |                        ^
+      42 |     expect(row.item).toBe('1');
+      43 |   });
+      44 | }
+        at /workspace/id37b/e2e/voc.spec.js:41:24
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-output/voc-TC-R1-2-neg-80-ส่งช้า-→-ALERT/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-output/voc-TC-R1-2-neg-80-ส่งช้า-→-ALERT/error-context.md
+
+  2) voc.spec.js:39:3 › TC-R3-2 [[pos:50]] ใช้ได้ → OK ─────────────────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "OK"
+    Received: "WARN"
+
+      39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {
+      40 |     const row = await rowFor(page, text);
+    > 41 |     expect(row.status).toBe(want);
+         |                        ^
+      42 |     expect(row.item).toBe('1');
+      43 |   });
+      44 | }
+        at /workspace/id37b/e2e/voc.spec.js:41:24
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-output/voc-TC-R3-2-pos-50-ใช้ได้-→-OK/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-output/voc-TC-R3-2-pos-50-ใช้ได้-→-OK/error-context.md
+
+  3) voc.spec.js:39:3 › TC-R3-5 [[neu:50]] ใช้ได้ → OK ─────────────────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "OK"
+    Received: "WARN"
+
+      39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {
+      40 |     const row = await rowFor(page, text);
+    > 41 |     expect(row.status).toBe(want);
+         |                        ^
+      42 |     expect(row.item).toBe('1');
+      43 |   });
+      44 | }
+        at /workspace/id37b/e2e/voc.spec.js:41:24
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-output/voc-TC-R3-5-neu-50-ใช้ได้-→-OK/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-output/voc-TC-R3-5-neu-50-ใช้ได้-→-OK/error-context.md
+
+  4) voc.spec.js:167:3 › TC-G6-2 ค้าง 170 แล้วส่ง 30 (P+n = 200) ───────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 429
+
+      169 |     await fill170(page, request, pre - 170);
+      170 |     const r = await submitUi(page, many('ชุดชนเพดาน', n));
+    > 171 |     if (ok) expect(r.status()).toBe(201);
+          |                                ^
+      172 |     else {
+      173 |       expect(r.status()).toBe(429);
+      174 |       expect(r.headers()['retry-after']).toBe('60');
+        at /workspace/id37b/e2e/voc.spec.js:171:32
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-output/voc-TC-G6-2-ค้าง-170-แล้วส่ง-30-P-n-200-/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-output/voc-TC-G6-2-ค้าง-170-แล้วส่ง-30-P-n-200-/error-context.md
+
+  5) voc.spec.js:180:1 › TC-G6-4 คิวปกติเต็ม 200 ชุดด่วนยังรับ ─────────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 429
+
+      181 |   await loginOk(page, 'staff1');
+      182 |   await fill170(page, request);
+    > 183 |   expect((await submitApi(page, many('ชุดชนเพดาน', 30))).status).toBe(201);
+          |                                                                  ^
+      184 |   const r = await submitUi(page, ['ด่วนมาก'], { urgent: true });
+      185 |   expect(r.status()).toBe(201);
+      186 |   await pause(request, false);
+        at /workspace/id37b/e2e/voc.spec.js:183:66
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-output/voc-TC-G6-4-คิวปกติเต็ม-200-ชุดด่วนยังรับ/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-output/voc-TC-G6-4-คิวปกติเต็ม-200-ชุดด่วนยังรับ/error-context.md
+
+  6) voc.spec.js:189:1 › TC-G6-5 ค้างปกติ 170 + ด่วน 5 แล้วส่งปกติ 30 → รับ (ด่วนไม่ถูกนับใน P) ────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 429
+
+      193 |   expect((await submitApi(page, many('ด่วน', 5), { urgent: true })).status).toBe(201);
+      194 |   // เว็บที่นับด่วนใน P จะได้ 170 + 5 + 30 = 205 → 429
+    > 195 |   expect((await submitUi(page, many('ชุดปกติ', 30))).status()).toBe(201);
+          |                                                                ^
+      196 |   await pause(request, false);
+      197 | });
+      198 | test('TC-G6-6 ค้างปกติ 180 แล้วส่ง 29 (209) → 429 · Retry-After 120', async ({ page, request }) => {
+        at /workspace/id37b/e2e/voc.spec.js:195:64
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-output/voc-TC-G6-5-ค้างปกติ-170-ด-12fac-30-→-รับ-ด่วนไม่ถูกนับใน-P-/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-output/voc-TC-G6-5-ค้างปกติ-170-ด-12fac-30-→-รับ-ด่วนไม่ถูกนับใน-P-/error-context.md
+
+  7) voc.spec.js:470:1 › TC-BATCH-1 ชุด 17 ข้อความ: data-item 1…17 ตรงกับบรรทัด · ก่อนถูกหยิบเป็น QUEUED และ data-seq ว่าง 
+
+    Error: data-item 2
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "ALERT"
+    Received: "WARN"
+
+      480 |   await pause(request, false);
+      481 |   const rows = await waitFinal(page, 17);
+    > 482 |   for (const [k, [, want]] of cases.entries()) expect(rowOf(rows, String(k + 1)).status, `data-item ${k + 1}`).toBe(want);
+          |                                                                                                                ^
+      483 |   expect(new Set(rows.map((r) => r.seq)).size).toBe(17);
+      484 | });
+      485 | test('TC-RES-1 /results แสดง 330 แถวในหน้าเดียว ใหม่อยู่บน', async ({ page }) => {
+        at /workspace/id37b/e2e/voc.spec.js:482:112
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-output/voc-TC-BATCH-1-ชุด-17-ข้อค-4205b-็น-QUEUED-และ-data-seq-ว่าง/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-output/voc-TC-BATCH-1-ชุด-17-ข้อค-4205b-็น-QUEUED-และ-data-seq-ว่าง/error-context.md
+
+  7 failed
+    voc.spec.js:39:3 › TC-R1-2 [[neg:80]] ส่งช้า → ALERT ───────────────────────────────────────────
+    voc.spec.js:39:3 › TC-R3-2 [[pos:50]] ใช้ได้ → OK ──────────────────────────────────────────────
+    voc.spec.js:39:3 › TC-R3-5 [[neu:50]] ใช้ได้ → OK ──────────────────────────────────────────────
+    voc.spec.js:167:3 › TC-G6-2 ค้าง 170 แล้วส่ง 30 (P+n = 200) ────────────────────────────────────
+    voc.spec.js:180:1 › TC-G6-4 คิวปกติเต็ม 200 ชุดด่วนยังรับ ──────────────────────────────────────
+    voc.spec.js:189:1 › TC-G6-5 ค้างปกติ 170 + ด่วน 5 แล้วส่งปกติ 30 → รับ (ด่วนไม่ถูกนับใน P) ─────
+    voc.spec.js:470:1 › TC-BATCH-1 ชุด 17 ข้อความ: data-item 1…17 ตรงกับบรรทัด · ก่อนถูกหยิบเป็น QUEUED และ data-seq ว่าง 
+  64 passed (2.6m)
+2026-12-22T06:59:30Z

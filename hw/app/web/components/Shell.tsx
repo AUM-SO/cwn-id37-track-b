@@ -24,9 +24,9 @@ export default function Shell({ user, current, title, children }: { user: Sessio
       <header className="sg-head">
         <picture>
           <source srcSet="/logo.svg" type="image/svg+xml" />
-          <img src="/logo.png" alt="SiteGate" width={40} height={40} />
+          <img src="/logo.svg" alt="VoiceOfCustomer" width={40} height={40} />
         </picture>
-        <h1>SiteGate · {title}</h1>
+        <h1>VoiceOfCustomer · {title}</h1>
         {user && (
           <nav className="sg-nav">
             {nav.map((p) => (

@@ -1,6 +1,6 @@
 /**
  * Unit tests for web/lib/rules.ts, access.ts, report.ts (+ auth helpers).
- * Covers every boundary value of TEST-DATA.md §1–2 in mode 0, and the mode-1 deviations.
+ * Covers every boundary value of TEST-DATA.md §1–2 with BUG_MODE 0, and the BUG_MODE 1 deviations.
  *
  * Run from web/:  node --import ./tests/ts-resolve.mjs --test tests/*.test.ts
  */
@@ -12,86 +12,78 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
-  type Answer,
-  type BatchFile,
+  type Lane,
   type ModelStatus,
   BATCH_MAX,
   CSV_COLUMNS,
-  MAX_FILE_BYTES,
+  MAX_ATTEMPTS,
+  RED_BELOW,
+  RED_BELOW_TENTHS,
+  TEXT_MAX,
   URGENT_BATCH_MAX,
-  answerFromRaw,
+  URGENT_STREAK_MAX,
+  attemptFailed,
   checkBatch,
   checkOverride,
   checkQueue,
   codePointLength,
-  detectImageType,
+  evaluateMockLine,
   evaluateStatus,
   formatOkRate,
   isRed,
-  maskAlertMin,
+  mockAnswer,
+  negAlertMin,
+  nextLane,
+  nextUrgentStreak,
   okRateTenths,
   overrideReasonOk,
+  parseAnswer,
   parseRuleMode,
   queueCap,
   retryAfterSeconds,
-  vestIsWarn,
+  splitText,
+  stateAfterFailure,
+  stripMockPrefix,
+  textLength,
+  unsureBelow,
 } from '../lib/rules';
 import { can, decide, homePath, pageAccess, unitCondition, unitScope, visiblePages } from '../lib/access';
-import { bangkokDate, buildReport, reportDateOrToday, toCsv, type ReportItem } from '../lib/report';
+import { bangkokDate, buildReport, csvFilename, reportDateOrToday, toCsv, type ReportItem } from '../lib/report';
 import { hashPassword, hashToken, verifyPassword, type SessionUser } from '../lib/auth';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(here, '..');
 
-/** Same naming as the mock: p<P>_nh<NH>_nm<NM>_nv<NV>[suffix] · anything else = p3_nh0_nm0_nv0. */
-function answerOf(filename: string): Answer {
-  const m = /^p(\d+)_nh(\d+)_nm(\d+)_nv(\d+)/.exec(filename);
-  if (!m) return { P: 3, NH: 0, NM: 0, NV: 0 };
-  return { P: Number(m[1]), NH: Number(m[2]), NM: Number(m[3]), NV: Number(m[4]) };
-}
-
-// TEST-DATA.md §1 — [test case, file, expected (mode 0)]
+// TEST-DATA.md §1 — [test case, line, expected (BUG_MODE 0)]
 const STATUS_CASES: ReadonlyArray<[string, string, ModelStatus]> = [
-  ['TC-R1-1', 'p5_nh0_nm0_nv0.jpg', 'OK'],
-  ['TC-R1-2', 'p5_nh1_nm0_nv0.jpg', 'ALERT'],
-  ['TC-R1-3', 'p5_nh2_nm0_nv0.jpg', 'ALERT'],
-  ['TC-R2-1', 'p5_nh0_nm0_nv0_b.jpg', 'OK'],
-  ['TC-R2-2', 'p5_nh0_nm1_nv0.jpg', 'WARN'],
-  ['TC-R2-3', 'p5_nh0_nm2_nv0.jpg', 'ALERT'],
-  ['TC-R2-4', 'p5_nh0_nm3_nv0.jpg', 'ALERT'],
-  ['TC-R3-1', 'p4_nh0_nm0_nv1.jpg', 'WARN'],
-  ['TC-R3-2', 'p4_nh0_nm0_nv2.jpg', 'WARN'],
-  ['TC-R3-3', 'p4_nh0_nm0_nv3.jpg', 'ALERT'],
-  ['TC-R4-1', 'p0_nh0_nm0_nv0.jpg', 'INVALID'],
-  ['TC-R4-2', 'p1_nh0_nm0_nv0.jpg', 'OK'],
-  ['TC-R4-3', 'p2_nh0_nm0_nv0.jpg', 'OK'],
-  ['TC-R4-4', 'p15_nh0_nm0_nv0.jpg', 'OK'],
-  ['TC-R4-5', 'p16_nh0_nm0_nv0.jpg', 'INVALID'],
-  ['TC-R4-6', 'p17_nh0_nm0_nv0.jpg', 'INVALID'],
-  ['TC-PRI-1', 'p16_nh1_nm0_nv0.jpg', 'INVALID'],
-  ['TC-PRI-2', 'p5_nh0_nm1_nv3.jpg', 'ALERT'],
-  ['TC-PRI-3', 'p5_nh0_nm1_nv0.jpg', 'WARN'],
-  ['TC-MOCK-1', 'gate.jpg', 'OK'],
-  ['TC-G5-1', 'p2_nh0_nm0_nv0_fail2.jpg', 'OK'],
+  ['TC-R1-1', '[[neg:79]] ส่งช้า', 'WARN'],
+  ['TC-R1-2', '[[neg:80]] ส่งช้า', 'ALERT'],
+  ['TC-R1-3', '[[neg:81]] ส่งช้า', 'ALERT'],
+  ['TC-R2-1', '[[q:10]] มีสีดำไหม', 'WARN'],
+  ['TC-R2-2', '[[q:99]] มีสีดำไหม', 'WARN'],
+  ['TC-R3-1', '[[pos:49]] ใช้ได้', 'WARN'],
+  ['TC-R3-2', '[[pos:50]] ใช้ได้', 'OK'],
+  ['TC-R3-3', '[[pos:51]] ใช้ได้', 'OK'],
+  ['TC-R3-4', '[[neu:49]] ใช้ได้', 'WARN'],
+  ['TC-R3-5', '[[neu:50]] ใช้ได้', 'OK'],
+  ['TC-R3-6', '[[neu:51]] ใช้ได้', 'OK'],
+  ['TC-R4-1', 'ดี', 'INVALID'],
+  ['TC-R4-2', 'ดีๆ', 'OK'],
+  ['TC-R4-3', 'ดีนะ', 'OK'],
+  ['TC-R4-4', '[[xx:90]] ส่งช้า', 'INVALID'],
+  ['TC-PRI-1', '[[neg:95]] แย', 'INVALID'],
+  ['TC-MOCK-1', 'สินค้าถึงแล้ว', 'OK'],
+  ['TC-G5-1', '[[neu:90]] fail2 ลองซ้ำ', 'OK'],
 ];
 
-/** Mode-1 results that differ from mode 0 (everything else must stay identical). */
+/** BUG_MODE=1 results that differ (BUGS-SECRET: R1 line 80, R3 line 50); everything else identical. */
 const MODE1_DIFF: Readonly<Record<string, ModelStatus>> = {
-  'TC-R2-3': 'WARN',
-  'TC-R3-2': 'ALERT',
+  'TC-R1-2': 'WARN',
+  'TC-R3-2': 'WARN',
+  'TC-R3-5': 'WARN',
 };
 
-const JPEG_HEAD = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46]);
-const PNG_HEAD = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const GIF_HEAD = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]);
-
-function jpgs(n: number, size = 1000): BatchFile[] {
-  return Array.from({ length: n }, (_, i) => ({
-    name: `gate_${String(i + 1).padStart(2, '0')}.jpg`,
-    size,
-    head: JPEG_HEAD,
-  }));
-}
+const lines = (n: number, text = 'สินค้าถึงแล้ว') => Array.from({ length: n }, (_, i) => `${text} ${i + 1}`).join('\n');
 
 const staff1: SessionUser = { id: 1, username: 'staff1', role: 'staff', unit: 'U1' };
 const staff2: SessionUser = { id: 2, username: 'staff2', role: 'staff', unit: 'U2' };
@@ -100,105 +92,175 @@ const admin1: SessionUser = { id: 4, username: 'admin1', role: 'admin', unit: nu
 
 // ---------------------------------------------------------------------------
 
-describe('R1–R4 + G7 (mode 0)', () => {
-  for (const [tc, file, expected] of STATUS_CASES) {
-    test(`${tc} ${file} → ${expected}`, () => {
-      assert.equal(evaluateStatus(answerOf(file), 0), expected);
+describe('mock prefix and L', () => {
+  test('prefix [[label:conf]] + one space is not counted in L', () => {
+    assert.deepEqual(mockAnswer('[[neg:85]] ส่งของช้ามาก'), { label: 'neg', conf_pct: 85 });
+    assert.equal(stripMockPrefix('[[neg:85]] ส่งของช้ามาก'), 'ส่งของช้ามาก');
+    assert.equal(stripMockPrefix('[[neg:85]]ส่งช้า'), 'ส่งช้า'); // space is optional
+    assert.equal(textLength('[[neg:95]] แย'), 2);
+    assert.equal(textLength('  ดีๆ  '), 3);
+    assert.equal(textLength('ดี'), 2);
+    assert.equal(textLength('ดีนะ'), 4);
+    assert.equal(textLength('😀😀😀'), 3); // code points, not UTF-16 units
+  });
+
+  test('no prefix → neu 90 · malformed prefix is ordinary text', () => {
+    assert.deepEqual(mockAnswer('สินค้าถึงแล้ว'), { label: 'neu', conf_pct: 90 });
+    assert.deepEqual(mockAnswer('[[neg:1234]] x'), { label: 'neu', conf_pct: 90 }); // > 3 digits
+    assert.equal(textLength('[[neg:1234]] x'), 14);
+    assert.deepEqual(mockAnswer('[[NEG :85]] x'), { label: 'neg', conf_pct: 85 });
+    assert.deepEqual(mockAnswer('[[q:999]] x'), { label: 'q', conf_pct: 100 });
+    assert.deepEqual(mockAnswer('[[:50]] x'), { label: '', conf_pct: 50 });
+  });
+
+  test('splitText: \\n or \\r\\n · one final newline ignored · empty textbox → []', () => {
+    assert.deepEqual(splitText(''), []);
+    assert.deepEqual(splitText('a\nb'), ['a', 'b']);
+    assert.deepEqual(splitText('a\r\nb\r\n'), ['a', 'b']);
+    assert.deepEqual(splitText('a\nb\n'), ['a', 'b']);
+    assert.deepEqual(splitText('a\n\nb'), ['a', '', 'b']);
+    assert.deepEqual(splitText('a\n\n'), ['a', '']);
+  });
+});
+
+describe('R1–R4 + G7 (BUG_MODE 0)', () => {
+  for (const [tc, line, expected] of STATUS_CASES) {
+    test(`${tc} ${line} → ${expected}`, () => {
+      assert.equal(evaluateMockLine(line, 0), expected);
+      assert.equal(evaluateStatus(mockAnswer(line), textLength(line), 0), expected);
     });
   }
 
-  test('R3 compares with integers (NV*100 vs 50*P), not floats', () => {
-    assert.equal(vestIsWarn(2, 4, 0), true); // exactly 50 %
-    assert.equal(vestIsWarn(3, 6, 0), true); // exactly 50 %
-    assert.equal(vestIsWarn(7, 13, 0), false); // 53.8 %
-    assert.equal(evaluateStatus({ P: 6, NH: 0, NM: 0, NV: 3 }, 0), 'WARN');
-    assert.equal(evaluateStatus({ P: 6, NH: 0, NM: 0, NV: 4 }, 0), 'ALERT');
+  test('evaluateStatus(answer, L) directly', () => {
+    assert.equal(negAlertMin(0), 80);
+    assert.equal(unsureBelow(0), 50);
+    assert.equal(evaluateStatus({ label: 'neg', conf_pct: 79 }, 3, 0), 'WARN');
+    assert.equal(evaluateStatus({ label: 'neg', conf_pct: 80 }, 3, 0), 'ALERT');
+    assert.equal(evaluateStatus({ label: 'q', conf_pct: 0 }, 3, 0), 'WARN');
+    assert.equal(evaluateStatus({ label: 'q', conf_pct: 100 }, 3, 0), 'WARN');
+    assert.equal(evaluateStatus({ label: 'pos', conf_pct: 100 }, 500, 0), 'OK');
+    assert.equal(evaluateStatus({ label: 'neu', conf_pct: 0 }, 3, 0), 'WARN');
+    assert.equal(evaluateStatus({ label: 'pos', conf_pct: 99 }, 2, 0), 'INVALID');
+    assert.equal(evaluateStatus({ label: 'NEG', conf_pct: 99 }, 10, 0), 'INVALID'); // labels are stored lower-cased
   });
 
   test('G7 priority INVALID > ALERT > WARN > OK', () => {
-    assert.equal(evaluateStatus({ P: 0, NH: 3, NM: 3, NV: 3 }, 0), 'INVALID');
-    assert.equal(evaluateStatus({ P: 5, NH: 1, NM: 1, NV: 1 }, 0), 'ALERT');
-    assert.equal(evaluateStatus({ P: 5, NH: 0, NM: 1, NV: 1 }, 0), 'WARN');
+    assert.equal(evaluateStatus({ label: 'neg', conf_pct: 95 }, 2, 0), 'INVALID');
+    assert.equal(evaluateStatus({ label: 'xx', conf_pct: 90 }, 4, 0), 'INVALID');
+    assert.equal(evaluateStatus({ label: 'neg', conf_pct: 95 }, 3, 0), 'ALERT');
   });
 
   test('malformed answer → INVALID', () => {
-    assert.equal(evaluateStatus(null, 0), 'INVALID');
-    assert.equal(evaluateStatus({ P: 5, NH: -1, NM: 0, NV: 0 }, 0), 'INVALID');
-    assert.equal(evaluateStatus({ P: 5.5, NH: 0, NM: 0, NV: 0 }, 0), 'INVALID');
-    assert.equal(evaluateStatus({ P: '5', NH: 0, NM: 0, NV: 0 }, 0), 'INVALID');
-  });
-
-  test('answerFromRaw counts only the 4 classes at conf ≥ conf_threshold', () => {
-    const raw = {
-      conf_threshold: 0.25,
-      imgsz: 640,
-      boxes: [
-        { cls: 'Person', conf: 0.9, xyxy: [0, 0, 1, 1] },
-        { cls: 'Person', conf: 0.25, xyxy: [0, 0, 1, 1] },
-        { cls: 'Person', conf: 0.2499, xyxy: [0, 0, 1, 1] },
-        { cls: 'NO-Hardhat', conf: 0.8123, xyxy: [12, 40, 118, 96] },
-        { cls: 'NO-Mask', conf: 0.3, xyxy: [0, 0, 1, 1] },
-        { cls: 'NO-Safety Vest', conf: 0.5, xyxy: [0, 0, 1, 1] },
-        { cls: 'Hardhat', conf: 0.99, xyxy: [0, 0, 1, 1] },
-      ],
-    };
-    assert.deepEqual(answerFromRaw(raw), { P: 2, NH: 1, NM: 1, NV: 1 });
-    assert.equal(answerFromRaw({ boxes: 'x' }), null);
+    assert.equal(evaluateStatus(null, 5, 0), 'INVALID');
+    assert.equal(evaluateStatus({ label: 'pos', conf_pct: 101 }, 5, 0), 'INVALID');
+    assert.equal(evaluateStatus({ label: 'pos', conf_pct: -1 }, 5, 0), 'INVALID');
+    assert.equal(evaluateStatus({ label: 'pos', conf_pct: 50.5 }, 5, 0), 'INVALID');
+    assert.equal(evaluateStatus({ label: 1, conf_pct: 50 }, 5, 0), 'INVALID');
+    assert.equal(parseAnswer({ label: 'neu', conf_pct: 41 })?.conf_pct, 41);
   });
 });
 
 describe('G1–G3 batch checks', () => {
-  test('TC-G1-1…4: 29 accept · 30 accept · 31 reject · 0 reject', () => {
-    assert.equal(checkBatch(jpgs(29), false).ok, true);
-    assert.equal(checkBatch(jpgs(30), false).ok, true);
-    const r31 = checkBatch(jpgs(31), false);
+  test('TC-G1-1…4: 29 accept · 30 accept · 31 reject · empty textbox reject', () => {
+    assert.equal(BATCH_MAX, 30);
+    assert.equal(checkBatch(lines(29), false).ok, true);
+    const r30 = checkBatch(lines(30) + '\n', false); // final newline is not an item
+    assert.equal(r30.ok, true);
+    assert.equal(r30.ok && r30.lines.length, 30);
+    const r31 = checkBatch(lines(31), false);
     assert.equal(r31.ok, false);
     assert.equal(!r31.ok && r31.status, 400);
-    assert.equal(checkBatch([], false).ok, false);
-    assert.equal(BATCH_MAX, 30);
+    assert.equal(!r31.ok && r31.code, 'BATCH_TOO_LARGE');
+    const empty = checkBatch('', false);
+    assert.equal(!empty.ok && empty.code, 'BATCH_EMPTY');
   });
 
-  test('TC-G2-1…4: 5,242,879 accept · 5,242,880 accept · 5,242,881 reject batch · .gif rejects batch', () => {
-    assert.equal(MAX_FILE_BYTES, 5_242_880);
-    const one = (size: number) => [...jpgs(2), { name: 'big.jpg', size, head: JPEG_HEAD }];
-    assert.equal(checkBatch(one(5_242_879), false).ok, true);
-    assert.equal(checkBatch(one(5_242_880), false).ok, true);
-    const over = checkBatch(one(5_242_881), false);
-    assert.equal(over.ok, false);
-    assert.equal(!over.ok && over.file, 'big.jpg');
-    const gif = checkBatch([...jpgs(3), { name: 'gate.gif', size: 100, head: GIF_HEAD }], false);
-    assert.equal(gif.ok, false);
-    // GIF bytes renamed to .jpg are still rejected (magic bytes)
-    assert.equal(checkBatch([{ name: 'gate.jpg', size: 100, head: GIF_HEAD }], false).ok, false);
-    assert.equal(checkBatch([{ name: 'gate.PNG', size: 100, head: PNG_HEAD }], false).ok, true);
-  });
-
-  test('detectImageType', () => {
-    assert.equal(detectImageType(JPEG_HEAD), 'jpeg');
-    assert.equal(detectImageType(PNG_HEAD), 'png');
-    assert.equal(detectImageType(GIF_HEAD), null);
-    assert.equal(detectImageType(new Uint8Array()), null);
+  test('TC-G2-1…5: ก×499 accept · ×500 accept · ×501 reject batch · blank line in middle reject · prefix + 500 accept', () => {
+    assert.equal(TEXT_MAX, 500);
+    const k = (n: number) => 'ก'.repeat(n);
+    assert.equal(checkBatch(`สวัสดี\n${k(499)}`, false).ok, true);
+    assert.equal(checkBatch(`สวัสดี\n${k(500)}`, false).ok, true);
+    const r501 = checkBatch(`สวัสดี\n${k(501)}\nดีมาก`, false);
+    assert.equal(r501.ok, false);
+    assert.equal(!r501.ok && r501.code, 'TEXT_TOO_LONG');
+    assert.equal(!r501.ok && r501.line, 2);
+    const blank = checkBatch('ดีมาก\n\nส่งช้า', false);
+    assert.equal(!blank.ok && blank.code, 'TEXT_EMPTY');
+    assert.equal(!blank.ok && blank.line, 2);
+    assert.equal(checkBatch('ดีมาก\r\n   \r\nส่งช้า', false).ok, false); // whitespace-only = L 0
+    assert.equal(checkBatch('[[neg:80]] ', false).ok, false); // prefix only = L 0
+    assert.equal(checkBatch(`[[neg:85]] ${k(500)}`, false).ok, true);
+    assert.equal(checkBatch(`[[neg:85]] ${k(501)}`, false).ok, false);
+    assert.equal(checkBatch(['ดีมาก', k(500)], false).ok, true); // already split lines
   });
 
   test('TC-G3-1…3: urgent 4 accept · 5 accept · 6 reject', () => {
     assert.equal(URGENT_BATCH_MAX, 5);
-    assert.equal(checkBatch(jpgs(4), true).ok, true);
-    assert.equal(checkBatch(jpgs(5), true).ok, true);
-    const r6 = checkBatch(jpgs(6), true);
+    assert.equal(checkBatch(lines(4), true).ok, true);
+    assert.equal(checkBatch(lines(5), true).ok, true);
+    const r6 = checkBatch(lines(6), true);
     assert.equal(r6.ok, false);
     assert.equal(!r6.ok && r6.code, 'URGENT_TOO_LARGE');
-    assert.equal(checkBatch(jpgs(6), false).ok, true); // limit is for urgent only
+    assert.equal(checkBatch(lines(6), false).ok, true); // limit is for urgent only
   });
 });
 
-describe('G6 queue capacity (mode 0)', () => {
+describe('G4 urgent streak', () => {
+  test('streak 3 → urgent next · 4 → normal next · no normal waiting → urgent unlimited', () => {
+    assert.equal(URGENT_STREAK_MAX, 4);
+    assert.equal(nextLane(3, true, true), 'urgent');
+    assert.equal(nextLane(4, true, true), 'normal');
+    assert.equal(nextLane(4, true, false), 'urgent');
+    assert.equal(nextLane(9, true, false), 'urgent');
+    assert.equal(nextLane(0, false, true), 'normal');
+    assert.equal(nextLane(0, false, false), null);
+    assert.equal(nextUrgentStreak(3, 'urgent'), 4);
+    assert.equal(nextUrgentStreak(4, 'normal'), 0);
+  });
+
+  test('TC-G4-1: normal 10 then urgent 5 + 5 → no run > 4 while normal waits, all urgent before normal #3', () => {
+    let urgent = 10;
+    let normal = 10;
+    let streak = 0;
+    const seq: Lane[] = [];
+    for (;;) {
+      const lane = nextLane(streak, urgent > 0, normal > 0);
+      if (!lane) break;
+      seq.push(lane);
+      if (lane === 'urgent') urgent--;
+      else normal--;
+      streak = nextUrgentStreak(streak, lane);
+    }
+    assert.equal(seq.slice(0, 12).join(','), 'urgent,urgent,urgent,urgent,normal,urgent,urgent,urgent,urgent,normal,urgent,urgent');
+    const thirdNormal = seq.map((l, i) => [l, i] as const).filter(([l]) => l === 'normal')[2][1];
+    assert.ok(seq.lastIndexOf('urgent') < thirdNormal);
+  });
+});
+
+describe('G5 attempts', () => {
+  test('TC-G5-1/2: fail → QUEUED until the 3rd failure → ERROR', () => {
+    assert.equal(MAX_ATTEMPTS, 3);
+    assert.equal(stateAfterFailure(1), 'QUEUED');
+    assert.equal(stateAfterFailure(2), 'QUEUED');
+    assert.equal(stateAfterFailure(3), 'ERROR');
+    assert.equal(attemptFailed(500, 100, null), true);
+    assert.equal(attemptFailed(200, 60_001, { label: 'neu', conf_pct: 90 }), true);
+    assert.equal(attemptFailed(200, 60_000, { label: 'neu', conf_pct: 90 }), false);
+    assert.equal(attemptFailed(200, 100, null), true); // answer could not be parsed
+    assert.equal(attemptFailed(null, 100, { label: 'neu', conf_pct: 90 }), true); // network error
+  });
+});
+
+describe('G6 queue capacity (BUG_MODE 0)', () => {
   test('TC-G6-1…4: P=170 + 29 · 30 accept · 31 → 429 Retry-After 60 · urgent accepted', () => {
+    assert.equal(queueCap(0), 200);
     assert.deepEqual(checkQueue(170, 29, false, 0), { ok: true });
-    assert.deepEqual(checkQueue(170, 30, false, 0), { ok: true });
-    const r = checkQueue(170, 31, false, 0);
+    assert.deepEqual(checkQueue(199, 1, false, 0), { ok: true });
+    const r = checkQueue(200, 1, false, 0);
     assert.equal(r.ok, false);
     assert.equal(!r.ok && r.status, 429);
     assert.equal(!r.ok && r.retryAfter, 60);
+    assert.match(!r.ok ? r.message : '', /1 นาที/);
     assert.deepEqual(checkQueue(201, 1, true, 0), { ok: true });
     assert.deepEqual(checkQueue(10_000, 5, true, 0), { ok: true });
   });
@@ -208,61 +270,67 @@ describe('G6 queue capacity (mode 0)', () => {
     assert.equal(retryAfterSeconds(200, 8, 0), 60);
     assert.equal(retryAfterSeconds(200, 9, 0), 120);
     assert.equal(retryAfterSeconds(200, 30, 0), 240);
-    assert.equal(retryAfterSeconds(190, 30, 0), 180); // over 20 → 3 min
+    assert.equal(retryAfterSeconds(190, 30, 0), 180);
   });
 });
 
 describe('G8 override reason', () => {
-  test('TC-G8-1…3: 9 reject · 10 accept · 11 accept · padded 9 reject', () => {
-    assert.equal(overrideReasonOk('shadow ab'), false);
-    assert.equal(overrideReasonOk('shadow abc'), true);
-    assert.equal(overrideReasonOk('shadow abcd'), true);
-    assert.equal(overrideReasonOk('  shadow ab  '), false);
-    assert.equal(codePointLength('  shadow ab  '), 9);
+  test('TC-G8-1…4: 9 reject · 10 accept · 11 accept · padded 9 reject', () => {
+    assert.equal(overrideReasonOk('sarcasm 1'), false);
+    assert.equal(overrideReasonOk('sarcasm 12'), true);
+    assert.equal(overrideReasonOk('sarcasm 123'), true);
+    assert.equal(overrideReasonOk('  sarcasm 1  '), false);
+    assert.equal(codePointLength('  sarcasm 1  '), 9);
   });
 
   test('counts Unicode code points, not UTF-16 units', () => {
-    assert.equal(codePointLength('😀'.repeat(9)), 9); // 18 UTF-16 units
+    assert.equal(codePointLength('😀'.repeat(9)), 9);
     assert.equal(overrideReasonOk('😀'.repeat(9)), false);
     assert.equal(overrideReasonOk('😀'.repeat(10)), true);
-    assert.equal(codePointLength('ผิดพลาด'), 7);
+    assert.equal(codePointLength('ประชดประชัน'), 11);
   });
 
   test('checkOverride validates status and returns the trimmed reason', () => {
-    assert.deepEqual(checkOverride('OK', '  shadow abc  '), { ok: true, status: 'OK', reason: 'shadow abc' });
-    assert.equal(checkOverride('ERROR', 'shadow abcd').ok, false);
-    assert.equal(checkOverride('ok', 'shadow abcd').ok, false);
+    assert.deepEqual(checkOverride('OK', '  sarcasm 12  '), { ok: true, status: 'OK', reason: 'sarcasm 12' });
+    assert.equal(checkOverride('ERROR', 'sarcasm 123').ok, false);
+    assert.equal(checkOverride('ok', 'sarcasm 123').ok, false);
     assert.equal(checkOverride('WARN', 'short').ok, false);
     assert.equal(checkOverride('WARN', 12345678901).ok, false);
   });
 });
 
-describe('G9 / G10 ok rate and red', () => {
-  test('TC-G9-1…3: 9/10 → 90.0 not red · 8/9 → 88.9 red · denominator 0 → NA', () => {
-    assert.equal(formatOkRate(9, 0, 1), '90.0');
-    assert.equal(isRed(9, 0, 1), false);
-    assert.equal(formatOkRate(8, 0, 1), '88.9');
-    assert.equal(isRed(8, 0, 1), true);
+describe('G9 / G10 ok rate and red (line 60.0)', () => {
+  test('TC-G9: 2/3 → 66.7 · 3/5 → 60.0 · denominator 0 → NA', () => {
+    assert.equal(formatOkRate(2, 1, 0), '66.7');
+    assert.equal(formatOkRate(3, 0, 2), '60.0');
     assert.equal(formatOkRate(0, 0, 0), 'NA');
     assert.equal(okRateTenths(0, 0, 0), null);
     assert.equal(isRed(0, 0, 0), false);
   });
 
-  test('G10 boundary 89.9 red · 90.0 not · 90.1 not', () => {
-    assert.equal(formatOkRate(899, 101, 0), '89.9');
-    assert.equal(isRed(899, 101, 0), true);
-    assert.equal(formatOkRate(900, 100, 0), '90.0');
-    assert.equal(isRed(900, 100, 0), false);
-    assert.equal(formatOkRate(901, 99, 0), '90.1');
-    assert.equal(isRed(901, 99, 0), false);
+  test('TC-G9-1…4 / G10: 163/272 → 59.9 red · 3+2 → 60.0 not · 4+3 → 57.1 red · 5+3 → 62.5 not', () => {
+    assert.equal(RED_BELOW, 60.0);
+    assert.equal(RED_BELOW_TENTHS, 600);
+    assert.equal(formatOkRate(163, 0, 109), '59.9');
+    assert.equal(isRed(163, 0, 109), true);
+    assert.equal(formatOkRate(3, 0, 2), '60.0');
+    assert.equal(isRed(3, 0, 2), false);
+    assert.equal(formatOkRate(4, 0, 3), '57.1');
+    assert.equal(isRed(4, 0, 3), true);
+    assert.equal(formatOkRate(5, 0, 3), '62.5');
+    assert.equal(isRed(5, 0, 3), false);
+    assert.equal(formatOkRate(601, 399, 0), '60.1');
+    assert.equal(isRed(601, 399, 0), false);
+    // 59.96 displays as 60.0 → not red (colour follows the displayed value)
+    assert.equal(formatOkRate(1499, 1001, 0), '60.0');
+    assert.equal(isRed(1499, 1001, 0), false);
   });
 
   test('G9 rounds half up (not banker’s / float error)', () => {
-    assert.equal(formatOkRate(1, 15, 0), '6.3'); // 6.25
-    assert.equal(formatOkRate(3, 13, 0), '18.8'); // 18.75
+    assert.equal(formatOkRate(1, 15, 0), '6.3');
+    assert.equal(formatOkRate(3, 13, 0), '18.8');
     assert.equal(formatOkRate(1, 7, 0), '12.5');
     assert.equal(formatOkRate(1, 2, 0), '33.3');
-    assert.equal(formatOkRate(2, 1, 0), '66.7');
     assert.equal(formatOkRate(5, 0, 0), '100.0');
     assert.equal(formatOkRate(0, 3, 0), '0.0');
   });
@@ -273,7 +341,8 @@ describe('G11 CSV / report aggregation', () => {
 
   test('report lines follow post-override status and ignore INVALID/ERROR in the rate', () => {
     const items: ReportItem[] = [
-      ...Array.from({ length: 9 }, () => ({ unit: 'U1', status: 'OK' })),
+      ...Array.from({ length: 3 }, () => ({ unit: 'U1', status: 'OK' })),
+      { unit: 'U1', status: 'ALERT' },
       { unit: 'U1', status: 'ALERT' },
       { unit: 'U1', status: 'INVALID' },
       { unit: 'U1', status: 'ERROR' },
@@ -284,7 +353,7 @@ describe('G11 CSV / report aggregation', () => {
     assert.deepEqual(
       lines.map((l) => [l.unit, l.total, l.ok, l.warn, l.alert, l.invalid, l.error, l.okRate, l.red]),
       [
-        ['U1', 12, 9, 0, 1, 1, 1, '90.0', false],
+        ['U1', 7, 3, 0, 2, 1, 1, '60.0', false],
         ['U2', 1, 0, 0, 0, 1, 0, 'NA', false],
         ['U3', 0, 0, 0, 0, 0, 0, 'NA', false],
       ],
@@ -293,14 +362,14 @@ describe('G11 CSV / report aggregation', () => {
 
   test('TC-G11-1: CSV header and numbers match report rows', () => {
     const lines = buildReport(date, [
-      ...Array.from({ length: 8 }, () => ({ unit: 'U1', status: 'OK' })),
-      { unit: 'U1', status: 'ALERT' },
+      ...Array.from({ length: 4 }, () => ({ unit: 'U1', status: 'OK' })),
+      ...Array.from({ length: 3 }, () => ({ unit: 'U1', status: 'ALERT' })),
     ]);
     const csv = toCsv(lines);
     const [header, row, end] = csv.split('\n');
     assert.equal(header, 'date,unit,total,ok,warn,alert,invalid,error,ok_rate');
     assert.equal(header, CSV_COLUMNS.join(','));
-    assert.equal(row, '2026-12-21,U1,9,8,0,1,0,0,88.9');
+    assert.equal(row, '2026-12-21,U1,7,4,0,3,0,0,57.1');
     assert.equal(end, '');
     assert.equal(lines[0].red, true);
   });
@@ -377,10 +446,10 @@ describe('auth helpers', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Mode 1: exactly three rules differ at one boundary each; all other boundaries unchanged.
+// BUG_MODE 1: exactly three rules differ at one boundary each; all other boundaries unchanged.
 // ---------------------------------------------------------------------------
 
-describe('mode 1', () => {
+describe('BUG_MODE 1', () => {
   test('parseRuleMode', () => {
     assert.equal(parseRuleMode('1'), 1);
     assert.equal(parseRuleMode(' 1 '), 1);
@@ -389,25 +458,27 @@ describe('mode 1', () => {
     assert.equal(parseRuleMode('true'), 0);
   });
 
-  for (const [tc, file, expected0] of STATUS_CASES) {
+  for (const [tc, line, expected0] of STATUS_CASES) {
     const expected1 = MODE1_DIFF[tc] ?? expected0;
-    test(`${tc} ${file} → ${expected1}`, () => {
-      assert.equal(evaluateStatus(answerOf(file), 1), expected1);
+    test(`${tc} ${line} → ${expected1}`, () => {
+      assert.equal(evaluateMockLine(line, 1), expected1);
     });
   }
 
-  test('R2 line NM=2: nm1 WARN · nm2 WARN · nm3 ALERT', () => {
-    assert.equal(maskAlertMin(1), 3);
-    assert.equal(maskAlertMin(0), 2);
-    assert.equal(evaluateStatus({ P: 5, NH: 0, NM: 1, NV: 0 }, 1), 'WARN');
-    assert.equal(evaluateStatus({ P: 5, NH: 0, NM: 2, NV: 0 }, 1), 'WARN');
-    assert.equal(evaluateStatus({ P: 5, NH: 0, NM: 3, NV: 0 }, 1), 'ALERT');
+  test('R1 line 80: 79 WARN · 80 WARN · 81 ALERT', () => {
+    assert.equal(negAlertMin(1), 81);
+    assert.equal(evaluateStatus({ label: 'neg', conf_pct: 79 }, 4, 1), 'WARN');
+    assert.equal(evaluateStatus({ label: 'neg', conf_pct: 80 }, 4, 1), 'WARN');
+    assert.equal(evaluateStatus({ label: 'neg', conf_pct: 81 }, 4, 1), 'ALERT');
   });
 
-  test('R3 line 50%: 25% WARN · 50% ALERT · 75% ALERT', () => {
-    assert.equal(vestIsWarn(1, 4, 1), true);
-    assert.equal(vestIsWarn(2, 4, 1), false);
-    assert.equal(vestIsWarn(3, 4, 1), false);
+  test('R3 line 50: 49 WARN · 50 WARN · 51 OK (pos and neu)', () => {
+    assert.equal(unsureBelow(1), 51);
+    for (const label of ['pos', 'neu']) {
+      assert.equal(evaluateStatus({ label, conf_pct: 49 }, 4, 1), 'WARN');
+      assert.equal(evaluateStatus({ label, conf_pct: 50 }, 4, 1), 'WARN');
+      assert.equal(evaluateStatus({ label, conf_pct: 51 }, 4, 1), 'OK');
+    }
   });
 
   test('G6 line 200: 199 accept · 200 → 429 · 201 → 429 · urgent accepted', () => {
@@ -420,15 +491,20 @@ describe('mode 1', () => {
     assert.deepEqual(checkQueue(170, 31, true, 1), { ok: true });
   });
 
-  test('other rules unchanged in mode 1 (G1–G3, G8–G10)', () => {
-    // G1–G3 and G8–G10 take no mode argument: one code path in both modes.
-    assert.equal(retryAfterSeconds(200, 9, 1), 120); // formula itself unchanged, only the cap
-    assert.equal(checkBatch(jpgs(30), false).ok, true);
-    assert.equal(checkBatch(jpgs(31), false).ok, false);
-    assert.equal(checkBatch(jpgs(5), true).ok, true);
-    assert.equal(checkBatch(jpgs(6), true).ok, false);
-    assert.equal(overrideReasonOk('shadow abc'), true);
-    assert.equal(formatOkRate(9, 0, 1), '90.0');
+  test('other rules unchanged (R2, R4, G1–G5, G8–G10)', () => {
+    assert.equal(evaluateStatus({ label: 'q', conf_pct: 10 }, 4, 1), 'WARN');
+    assert.equal(evaluateStatus({ label: 'pos', conf_pct: 90 }, 2, 1), 'INVALID');
+    assert.equal(evaluateStatus({ label: 'pos', conf_pct: 90 }, 3, 1), 'OK');
+    assert.equal(retryAfterSeconds(200, 9, 1), 120); // formula unchanged, only the cap
+    assert.equal(checkBatch(lines(30), false).ok, true);
+    assert.equal(checkBatch(lines(31), false).ok, false);
+    assert.equal(checkBatch(lines(5), true).ok, true);
+    assert.equal(checkBatch(lines(6), true).ok, false);
+    assert.equal(checkBatch('ก'.repeat(500), false).ok, true);
+    assert.equal(nextLane(4, true, true), 'normal');
+    assert.equal(stateAfterFailure(3), 'ERROR');
+    assert.equal(overrideReasonOk('sarcasm 12'), true);
+    assert.equal(isRed(3, 0, 2), false);
   });
 
   test('BUG_MODE env is read by rules.ts (child processes with BUG_MODE=0/1)', () => {
@@ -436,8 +512,8 @@ describe('mode 1', () => {
     const rules = pathToFileURL(path.join(webRoot, 'lib', 'rules.ts')).href;
     const code =
       `const r = await import(${JSON.stringify(rules)});` +
-      `console.log(JSON.stringify([r.MODE, r.MASK_ALERT_MIN, r.QUEUE_CAP,` +
-      ` r.evaluateStatus({P:5,NH:0,NM:2,NV:0}), r.evaluateStatus({P:4,NH:0,NM:0,NV:2}),` +
+      `console.log(JSON.stringify([r.MODE, r.NEG_ALERT_MIN, r.UNSURE_BELOW, r.QUEUE_CAP,` +
+      ` r.evaluateMockLine('[[neg:80]] ส่งช้า'), r.evaluateMockLine('[[pos:50]] ใช้ได้'),` +
       ` r.checkQueue(170,30,false).ok]))`;
     const run = (bug: string) =>
       JSON.parse(
@@ -446,12 +522,12 @@ describe('mode 1', () => {
           encoding: 'utf8',
         }),
       );
-    assert.deepEqual(run('0'), [0, 2, 200, 'ALERT', 'WARN', true]);
-    assert.deepEqual(run('1'), [1, 3, 199, 'WARN', 'ALERT', false]);
+    assert.deepEqual(run('0'), [0, 80, 50, 200, 'ALERT', 'OK', true]);
+    assert.deepEqual(run('1'), [1, 81, 51, 199, 'WARN', 'WARN', false]);
   });
 });
 
-describe('single source', () => {
+describe('single source / leftovers', () => {
   function files(dir: string): string[] {
     const out: string[] = [];
     for (const name of readdirSync(dir)) {
@@ -469,5 +545,23 @@ describe('single source', () => {
       .filter((f) => /BUG_MODE/.test(readFileSync(f, 'utf8')))
       .map((f) => path.relative(webRoot, f));
     assert.deepEqual(offenders, []);
+  });
+
+  test('files of this block carry no words of the previous system', () => {
+    const appRoot = path.resolve(webRoot, '..');
+    const mine = [
+      'web/lib/rules.ts', 'web/lib/answer.ts', 'web/lib/prompt.ts', 'web/lib/report.ts', 'web/lib/access.ts',
+      'web/tests/rules.test.ts', 'web/tests/answer.test.ts', 'web/tests/prompt.test.ts',
+      'ai/common/prompt.py', 'ai/common/answer.py', 'ai/common/nonce.py', 'ai/common/answer_cases.json',
+      'ai/common/test_answer.py',
+    ];
+    const banned = ['site' + 'gate', 'ไซ' + 'ต์', 'hw-' + '37a', 'qc' + '99yz', '/v1/' + 'detect'];
+    const hits: string[] = [];
+    for (const rel of mine) {
+      const text = readFileSync(path.join(appRoot, rel), 'utf8').toLowerCase();
+      for (const w of banned) if (text.includes(w)) hits.push(`${rel}: ${w}`);
+    }
+    assert.deepEqual(hits, []);
+    assert.equal(csvFilename('2026-12-22'), 'voc-report-2026-12-22.csv');
   });
 });

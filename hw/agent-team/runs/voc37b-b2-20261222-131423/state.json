@@ -1,0 +1,122 @@
+{
+ "run_id": "voc37b-b2-20261222-131423",
+ "mode": "run",
+ "goal": "สร้างระบบ VoiceOfCustomer (ข้อ 2 · แทร็ก B · ป้ายเครื่อง hw-37b-01an7l) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง NGINX/mock-ai พอร์ต 3430 และชุด AI: เทรน QLoRA Qwen3-4B-Instruct-2507 (≤ 60 นาที), vLLM 2 GPU (8001 · 8002) หลัง NGINX c1/c2/c3, สคริปต์วัดชุดลับ/loadgen/failover และ Live Training Dashboard",
+ "created": "2026-12-22T13:14:23+07:00",
+ "done": true,
+ "options": {
+  "per_account": 3,
+  "max_total": 8,
+  "timeout": 900,
+  "threshold": 80,
+  "gate_timeout": 1800,
+  "worker_budget": {},
+  "simulate_limit": []
+ },
+ "nodes": {
+  "B13": {
+   "status": "ok",
+   "spec": "yolo",
+   "kind": null,
+   "type": "task",
+   "pinned": false,
+   "difficulty": 3,
+   "spec_node": {
+    "id": "B13",
+    "depends_on": [],
+    "difficulty": 3,
+    "cwd": "/workspace/plans/voc37b/app",
+    "timeout": 3000,
+    "account": "yolo",
+    "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ VoiceOfCustomer (ข้อ 2 · แทร็ก B · ป้ายเครื่อง hw-37b-01an7l) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง NGINX/mock-ai พอร์ต 3430 และชุด AI: เทรน QLoRA Qwen3-4B-Instruct-2507 (≤ 60 นาที), vLLM 2 GPU (8001 · 8002) หลัง NGINX c1/c2/c3, สคริปต์วัดชุดลับ/loadgen/failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B13 (บล็อกต่อจาก B11: B11 เขียนเฉพาะ ai/loadgen/loadgen.py แล้ว สคริปต์ที่เหลือยังเป็นของแทร็ก A (SiteGate · YOLO · ภาพ · /v1/detect · พอร์ต 81xx/82xx) ให้แก้เป็น VoiceOfCustomer แทร็ก B): สคริปต์วัดคุณภาพชุดวัดผลลับ (run_eval.py · score.py) และสคริปต์ซ้อมโหมดจำลอง\nรายละเอียดงาน: ai/eval/run_eval.py ส่งทุกรายการของ hidden_eval/manifest.csv ตามลำดับ ORDER (sha256(nonce:id)) ไป NGINX http://127.0.0.1:8080/v1/chat/completions ครั้งละ 4 คำขอ 1 คำขอต่อ 1 รายการ ไม่ส่งซ้ำ ไม่เรียก upstream ตรง; --model base → baseline_predictions.jsonl (model \"base\" ในคำขอ, ช่อง model ของบรรทัด = baseline) และ --model trained → predictions.jsonl (model \"voc\", ช่อง model = trained); body ของคำขอใช้ ai/common/prompt.build_request (stream false) ข้อความ 3–500 ตัวอักษร อ่านจาก <id>.txt UTF-8; raw = {text, logprobs (เฉพาะ token ของค่า label), completion_tokens}, answer = {label, conf_pct} คำนวณด้วย ai/common/answer.py ตามสูตรของ README; คำขอไม่สำเร็จ (HTTP ไม่ใช่ 200 · เกิน 60 วินาที · แปลงไม่ได้) → error และ answer เป็น null นับเป็นตอบผิด ไม่ตัดทิ้ง ไม่ส่งซ้ำ; บรรทัดตาม schema predictions.jsonl ของ README ครบทุกช่อง; ไฟล์ผลเขียนทีเดียว ถ้ามีอยู่แล้วหยุด (--overwrite ใช้ซ้อมเท่านั้น); พิมพ์ความคืบหน้าและจำนวนต่อ upstream สำหรับช่อง 4 ของ dashboard (อ่านจากไฟล์ผลได้เช่นกัน). ai/eval/score.py ตรวจรูปแบบของไฟล์ predictions ตาม K7 K9 (หนึ่งบรรทัดต่อ id, ไม่ซ้ำ, tag, model, request_id 32 hex พบใน nginx_access.log, x_upstream พอร์ต 8001/8002 เท่านั้น, t_send/t_recv ISO ms, answer คำนวณซ้ำจาก raw ได้ตรง, conf และ logprobs ไม่เป็นค่าคงที่) และคำนวณ macro_f1 · recall_neg · accuracy_pct ตามสูตรหัวข้อ 6 ของโจทย์ (ใช้ฟังก์ชันเดียวกับ ai/train/eval_val.py) เมื่อมีไฟล์เฉลย (--truth jsonl/csv หรือช่อง truth ใน val_predictions.jsonl) ; ai/rehearse_mock.sh ซ้อมทั้ง run_eval (base และ trained) · loadgen ย่อเวลา · summarize · score กับ mock-ai ผ่าน NGINX ของ docker compose โหมดจำลอง (พอร์ต 8080 ของ container nginx ต้องเข้าถึงได้จาก host: ถ้าไม่ได้ ให้สคริปต์รันตัวเองใน container ที่อยู่ใน network เดียวกันกับ compose) โดยใช้ชุดทดสอบเล็กที่สคริปต์สร้างเอง ไม่ใช้ hidden_eval จริง\nอ้างอิงกติกาจริงจาก /workspace/id37b/ref/homework/README.md หัวข้อ การวัดคุณภาพบนชุดวัดผลลับ · การวัด Serving · รูปแบบของไฟล์ผล · schema ของ predictions.jsonl · ระบบหลักฐาน ขั้นที่ 3-6 · K7-K11 · K15 และ /workspace/id37b/ref/homework/problems/02_voice_of_customer.md หัวข้อ 4-6, 8, 10. nonce 01an7lyf64w2, tag hw-37b-01an7l. ห้ามเหลือคำว่า SiteGate, hw-37a, qc99yz, YOLO, /v1/detect, 8101, 8201, boxes, NH/NM/NV ในไฟล์ของบล็อกนี้.\nไฟล์ผลที่ต้องเขียน: ai/eval/run_eval.py ai/eval/score.py ai/rehearse_mock.sh\nเกณฑ์เสร็จ (ต้องตรวจได้): ซ้อมจริงกับ mock-ai ผ่าน NGINX ด้วยข้อความ 40 รายการ ได้ baseline_predictions.jsonl และ predictions.jsonl ที่ score.py ตรวจผ่านทุกข้อ (รวม request_id พบใน nginx_access.log 1:1) และ unit test ของส่วนที่ไม่ใช้เครือข่ายผ่าน (ai/eval/test_eval.py)\nไฟล์ที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์):\n- /workspace/plans/voc37b/app/ai/loadgen/loadgen.py (ใช้ฟังก์ชันร่วม: Target, load_items, read_api_key, preflight, check_phase ฯลฯ)\n- /workspace/plans/voc37b/app/ai/common/answer.py · prompt.py · nonce.py\n- /workspace/plans/voc37b/app/ai/train/eval_val.py (วิธีวัด validation ที่ใช้สูตรเดียวกัน)\n- /workspace/plans/voc37b/app/mock-ai/server.py (ใช้ซ้อม)\nห้ามแก้ไฟล์นอกรายการ \"ไฟล์ผล\" ของบล็อกนี้ (ไฟล์ของบล็อกอื่นแก้ไม่ได้ ยกเว้นเพิ่มฟังก์ชันที่ขาดจริงใน ai/loadgen/loadgen.py ให้บอกไว้ในคำตอบ) ห้ามทำงานนอกโฟลเดอร์ /workspace/plans/voc37b/app\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไรและผ่านเกณฑ์เสร็จหรือไม่\n",
+    "type": "task",
+    "board": true
+   },
+   "depends_on": [],
+   "planned": "yolo1",
+   "started": "2026-12-22T13:14:36+07:00",
+   "account": "yolo1",
+   "model": "opus",
+   "effort": "high",
+   "value": "เขียน `ai/eval/run_eval.py`, `ai/eval/score.py`, `ai/rehearse_mock.sh` เสร็จแล้ว และเพิ่ม `ai/eval/test_eval.py` (unit test ที่เกณฑ์เสร็จกำหนด) ผ่านเกณฑ์เสร็จทั้งสองข้อ: unit test ผ่าน 25/25 และซ้อมจริงด้วย 40 ข้อความผ่าน NGINX/mock-ai ได้ทั้ง `baseline_predictions.jsonl` และ `predictions.jsonl` ที่ `score.py` ตรวจผ่านทุกข้อ (exit 0) โดย request_id พบใน `nginx_access.log` 1:1 ครบ 40/40 ทั้งสองไฟล์ และของ loadgen 75/75\nไม่ได้แก้ `loadgen.py` · ผลซ้อมอยู่ที่ `app/.rehearse_mock/` · ในโหมดจำลอง x_upstream เป็น IP ของ container จึงสั่ง `score.py` ด้วย `--any-host` ส่วนรอบจริงค่าเริ่มต้นบังคับ `127.0.0.1:8001/8002` · ชุดซ้อมใส่ข้อความ poison ไว้ 1 รายการโดยตั้งใจ รายการนี้ได้ HTTP 500 และบันทึกเป็นบรรทัด error ตามกติกา",
+   "error": "",
+   "out": "/workspace/.agent-team/voc37b-b2-20261222-131423/out/B13.md",
+   "ended": "2026-12-22T13:23:12+07:00",
+   "duration_s": 516.1,
+   "review": null
+  },
+  "B14": {
+   "status": "ok",
+   "spec": "yolo",
+   "kind": null,
+   "type": "task",
+   "pinned": false,
+   "difficulty": 3,
+   "spec_node": {
+    "id": "B14",
+    "depends_on": [],
+    "difficulty": 3,
+    "cwd": "/workspace/plans/voc37b/app",
+    "timeout": 3000,
+    "account": "yolo",
+    "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ VoiceOfCustomer (ข้อ 2 · แทร็ก B · ป้ายเครื่อง hw-37b-01an7l) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง NGINX/mock-ai พอร์ต 3430 และชุด AI: เทรน QLoRA Qwen3-4B-Instruct-2507 (≤ 60 นาที), vLLM 2 GPU (8001 · 8002) หลัง NGINX c1/c2/c3, สคริปต์วัดชุดลับ/loadgen/failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B14 (บล็อกต่อจาก B11: B11 เขียนเฉพาะ ai/loadgen/loadgen.py แล้ว สคริปต์ที่เหลือยังเป็นของแทร็ก A (SiteGate · YOLO · ภาพ · /v1/detect · พอร์ต 81xx/82xx) ให้แก้เป็น VoiceOfCustomer แทร็ก B): summarize · failover · run_load_failover.sh · Live Training Dashboard (server.py app.js index.html style.css capture.js backcheck.js blur.css)\nรายละเอียดงาน: ai/loadgen/summarize.py คำนวณ summary.json จาก loadgen_raw.jsonl ตามนิยามของ README (ช่วงนับ [เริ่มขั้น+10 วินาที, เริ่มขั้น+70) · nearest-rank · แทร็ก B: ttft_p95_ms speed_p5_tps tokens_per_s throughput_rps error_rate_pct pass · ความจุ · ใช้รอบแรกเมื่อมีหลายรอบ · failover: n_users errors_0_30 errors_30_40 errors_40_90 pass stream_broken_0_30 stream_broken_30_40 stream_broken_40_90) พร้อม unit test ด้วยข้อมูลที่รู้คำตอบ; ai/loadgen/failover.py N_f = max(1, floor(capacity c3 × 0.5)) ยิง 90 วินาที ไม่มี warm-up สั่ง cluster.sh kill-gpu1 ที่วินาที 30 เขียน failover_timeline.json (tag t0_utc stop_utc restart_utc stopped_upstreams n_users) แก้บั๊ก KILLED_PORTS ตามหมายเหตุในไฟล์ (ยอมรับ comma หรือเว้นวรรค มี unit test) และลบหมายเหตุ; ai/run_load_failover.sh รัน c1 c2 c3 ตามลำดับแล้ว failover แล้ว summarize ตามลำดับ phase load → failover ของ README; dashboard 4 ช่องตาม README ขั้นที่ 4 (Vast.ai Instances · nvidia-smi 2 GPU · กราฟ train loss + val loss + macro_f1 จาก train-log.csv และ val-log.csv · ช่อง eval จาก baseline_predictions.jsonl กับ predictions.jsonl + นาฬิกา UTC nonce commit phase) เป็นของแทร็ก B ไม่มีคำของ YOLO/mAP; capture.js ต้องแก้ตามหมายเหตุ B11-REQUIRED ครบ (3 ลูปอิสระ · ตารางเวลาคงที่ t0 + k×20s · คิวคัดลอกแบบ async ถึงเครื่องเช่าภายใน 60 วินาที · แสดงจำนวนภาพที่ช้าหรือล้มเหลว) และมี test/โหมด --rehearse พิสูจน์ว่าช่วงห่าง 20 ± 2 วินาทีเมื่อการคัดลอกใช้ 15 วินาทีและหน้า Vast.ai ใช้ 40 วินาที (ใช้ช่วงสั้นได้ให้จบใน 1 นาที); backcheck.js เปลี่ยน tag nonce และคำค้นของ instance เป็นของแทร็ก B (รับ --tag --nonce --instance จาก argument ไม่ฝังค่า) ลบหมายเหตุเมื่อเสร็จ\nอ้างอิงกติกาจริงจาก /workspace/id37b/ref/homework/README.md หัวข้อ การวัดคุณภาพบนชุดวัดผลลับ · การวัด Serving · รูปแบบของไฟล์ผล · schema ของ predictions.jsonl · ระบบหลักฐาน ขั้นที่ 3-6 · K7-K11 · K15 และ /workspace/id37b/ref/homework/problems/02_voice_of_customer.md หัวข้อ 4-6, 8, 10. nonce 01an7lyf64w2, tag hw-37b-01an7l. ห้ามเหลือคำว่า SiteGate, hw-37a, qc99yz, YOLO, /v1/detect, 8101, 8201, boxes, NH/NM/NV ในไฟล์ของบล็อกนี้.\nไฟล์ผลที่ต้องเขียน: ai/loadgen/summarize.py ai/loadgen/failover.py ai/loadgen/test_summarize.py ai/run_load_failover.sh dashboard/ (server.py app.js index.html style.css capture.js backcheck.js blur.css)\nเกณฑ์เสร็จ (ต้องตรวจได้): unit test ของ summarize และการแปลง KILLED_PORTS ผ่าน · ซ้อม capture.js แบบ --rehearse ผ่านเงื่อนไข 20 ± 2 วินาที · dashboard เปิดได้ที่ 1280×720 แสดง 4 ช่องจากไฟล์ตัวอย่าง (ทดสอบด้วย Playwright ภาพเดียว) · node --check และ python -m py_compile ผ่านทุกไฟล์\nไฟล์ที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์):\n- /workspace/plans/voc37b/app/ai/loadgen/loadgen.py (รูปแบบ loadgen_raw.jsonl และ loadgen_levels.jsonl ที่เขียนจริง)\n- /workspace/plans/voc37b/app/ai/serve/cluster.sh (kill-gpu1 · KILLED_PORTS) · /workspace/plans/voc37b/app/ai/train/train.py (ไฟล์ log ที่ train เขียนจริง: train-log.csv val-log.csv)\n- /workspace/plans/voc37b/app/dashboard/capture.js (มีหมายเหตุ B11-REQUIRED ที่ต้องทำและลบหมายเหตุเมื่อเสร็จ) · /workspace/plans/voc37b/app/ai/loadgen/failover.py (มีหมายเหตุ B11-REQUIRED)\nห้ามแก้ไฟล์นอกรายการ \"ไฟล์ผล\" ของบล็อกนี้ (ไฟล์ของบล็อกอื่นแก้ไม่ได้ ยกเว้นเพิ่มฟังก์ชันที่ขาดจริงใน ai/loadgen/loadgen.py ให้บอกไว้ในคำตอบ) ห้ามทำงานนอกโฟลเดอร์ /workspace/plans/voc37b/app\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไรและผ่านเกณฑ์เสร็จหรือไม่\n",
+    "type": "task",
+    "board": true
+   },
+   "depends_on": [],
+   "planned": "yolo2",
+   "started": "2026-12-22T13:14:36+07:00",
+   "account": "yolo2",
+   "model": "opus",
+   "effort": "high",
+   "value": "I rewrote all of B14's files for VoiceOfCustomer track B, and every completion check passed:\n- **Unit tests:** the 20 tests in `ai/loadgen/test_summarize.py` pass. They cover summarize with known answers, KILLED_PORTS with one or several ports in every form, and a check that summarize gives the same numbers as `loadgen.level_stats`.\n- **capture.js rehearsal:** `--rehearse` passed in 57.6 s with real timings (20 s frames, 15 s copy, 40 s Vast.ai page). The two gaps were 19.999 s and 20.000 s, all 3 frames were copied in 15–16 s, and none were late or failed. One refused upload was retried and succeeded.\n- **Dashboard:** a Playwright screenshot at 1280×720 shows all 4 panels from the demo files, with no scrolling and no console errors.\n- **Syntax and words:** `node --check` and `py_compile` pass on every file, and none of the banned words are left in this block's files.\n\nFiles written: `ai/loadgen/summarize.py`, `failover.py`, `test_summarize.py`, `ai/run_load_failover.sh`, and `dashboard/` (`server.py`, `app.js`, `index.html`, `style.css`, `capture.js`, `backcheck.js`, `blur.css`). Both B11-REQUIRED notes are fixed and removed. I did not touch `loadgen.py` or any other block's files.",
+   "error": "",
+   "out": "/workspace/.agent-team/voc37b-b2-20261222-131423/out/B14.md",
+   "ended": "2026-12-22T13:27:14+07:00",
+   "duration_s": 758.0,
+   "review": null
+  }
+ },
+ "accounts": {
+  "yolo1": {
+   "check": "ready",
+   "check_detail": "ตอบ OK ใน 5.2s",
+   "role": "ลูกทีม",
+   "stopped": false,
+   "quota": {
+    "account": "yolo1",
+    "as_of": "2026-12-22T13:14:29+07:00",
+    "source": "/usage",
+    "session_pct": 3,
+    "session_resets": "Dec 22, 6:10pm (Asia/Bangkok)",
+    "week_pct": 72,
+    "week_resets": "Dec 25, 7am (Asia/Bangkok)"
+   }
+  },
+  "yolo2": {
+   "check": "ready",
+   "check_detail": "ตอบ OK ใน 4.8s",
+   "role": "ลูกทีม",
+   "stopped": false,
+   "quota": {
+    "account": "yolo2",
+    "as_of": "2026-12-22T13:14:32+07:00",
+    "source": "/usage",
+    "session_pct": 3,
+    "session_resets": "Dec 22, 6:10pm (Asia/Bangkok)",
+    "week_pct": 72,
+    "week_resets": "Dec 25, 7am (Asia/Bangkok)"
+   }
+  }
+ },
+ "running": [],
+ "switches": [],
+ "lead_history": [],
+ "events": [],
+ "leader": {},
+ "final": null,
+ "pool": [
+  "yolo1",
+  "yolo2"
+ ]
+}

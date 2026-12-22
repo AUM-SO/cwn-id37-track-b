@@ -1,17 +1,18 @@
 <!doctype html>
-<!-- SiteGate · Live Training Dashboard · 1280 x 720 · 4 panels + corner (clock UTC · nonce · evidence sha · phase)
+<!-- VoiceOfCustomer · Live Training Dashboard · 1280 x 720 · 4 panels + corner (clock UTC · nonce · evidence sha · phase)
      Served by dashboard/server.py on the rented machine (through an SSH tunnel); frames are taken by capture.js. -->
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>SiteGate · Live Training Dashboard</title>
+  <title>VoiceOfCustomer · Live Training Dashboard</title>
   <meta name="viewport" content="width=1280, height=720">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="frame" class="viz-root">
   <header>
-    <div class="brand">SiteGate · Live Training Dashboard <span class="muted">track A · YOLO11s</span></div>
+    <div class="brand">VoiceOfCustomer · Live Training Dashboard <span class="muted">track B · Qwen3-4B-Instruct-2507 QLoRA</span>
+      <span id="demo" class="demo" hidden>DEMO DATA</span></div>
     <div class="corner">
       <span>tag <b id="tag">-</b></span>
       <span>nonce <b id="nonce">-</b></span>
@@ -22,40 +23,41 @@
   </header>
 
   <main>
-    <!-- 1 top left: latest screenshot of Vast.ai Instances (injected by capture.js, blurred before capture) -->
-    <section id="p-vast">
+    <!-- 1 top left: latest screenshot of Vast.ai Instances (put here by capture.js, blurred before capture) -->
+    <section id="p-vast" data-testid="panel-vast">
       <h2>Vast.ai Instances <span class="sub" id="vast-ts">waiting for the first capture</span></h2>
-      <div class="shot"><img id="vast-img" alt="Vast.ai Instances page (email, balance and API key blurred)"><div id="vast-empty" class="empty">capture.js puts the latest screenshot here</div></div>
+      <div class="shot"><img id="vast-img" alt="Vast.ai Instances page (email, balance and API key blurred)"><div id="vast-empty" class="empty">capture.js puts the latest Vast.ai screenshot here</div></div>
+      <div class="capline" id="cap-status">timelapse: capture.js not attached</div>
     </section>
 
     <!-- 2 top right: nvidia-smi of both GPUs -->
-    <section id="p-gpu">
+    <section id="p-gpu" data-testid="panel-gpu">
       <h2>nvidia-smi <span class="sub" id="gpu-ts">-</span></h2>
       <div id="gpu-rows"></div>
       <div class="chart-title">GPU utilization %, last 5 min</div>
       <svg id="gpu-hist" class="chart" width="600" height="128" role="img" aria-label="GPU utilization history"></svg>
     </section>
 
-    <!-- 3 bottom left: train loss · val loss · validation metric -->
-    <section id="p-train">
+    <!-- 3 bottom left: train loss · val loss · validation macro_f1 -->
+    <section id="p-train" data-testid="panel-train">
       <h2>Training <span class="sub" id="train-last">-</span></h2>
       <div class="two">
         <div>
-          <div class="chart-title">Loss by step</div>
+          <div class="chart-title">Loss by step (train-log.csv · val-log.csv)</div>
           <svg id="loss" class="chart" width="300" height="250" role="img" aria-label="train and val loss"></svg>
         </div>
         <div>
-          <div class="chart-title">Validation mAP50 by epoch</div>
-          <svg id="metric" class="chart" width="300" height="250" role="img" aria-label="validation mAP50"></svg>
+          <div class="chart-title">Validation macro_f1 by epoch (4 labels)</div>
+          <svg id="metric" class="chart" width="300" height="250" role="img" aria-label="validation macro_f1"></svg>
         </div>
       </div>
     </section>
 
     <!-- 4 bottom right: eval progress of baseline_predictions.jsonl / predictions.jsonl -->
-    <section id="p-eval">
-      <h2>Eval progress <span class="sub">hidden set · 4 at a time through NGINX :8080</span></h2>
+    <section id="p-eval" data-testid="panel-eval">
+      <h2>Eval progress <span class="sub">hidden set · 4 at a time through NGINX :8080 · max_tokens 16</span></h2>
       <div id="eval-rows"></div>
-      <div class="chart-title">Answers per upstream (last address of X-Upstream)</div>
+      <div class="chart-title">Answers per upstream (last address of X-Upstream) and per label</div>
       <table id="ups" class="ups"></table>
     </section>
   </main>

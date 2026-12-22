@@ -186,12 +186,20 @@ test('TC-G6-4 คิวปกติเต็ม 200 ชุดด่วนยั�
   await pause(request, false);
 });
 
-test('TC-G6-5 เกินเพดาน 9 รายการ → Retry-After 120 · ด่วนไม่ถูกนับใน P', async ({ page, request }) => {
+test('TC-G6-5 ค้างปกติ 170 + ด่วน 5 แล้วส่งปกติ 30 → รับ (ด่วนไม่ถูกนับใน P)', async ({ page, request }) => {
+  await loginOk(page, 'staff1');
+  await pause(request, true);
+  for (let i = 0; i < 6; i++) expect((await submitApi(page, many(`ค้าง ${i}`, i === 5 ? 20 : 30))).status).toBe(201);
+  expect((await submitApi(page, many('ด่วน', 5), { urgent: true })).status).toBe(201);
+  // เว็บที่นับด่วนใน P จะได้ 170 + 5 + 30 = 205 → 429
+  expect((await submitUi(page, many('ชุดปกติ', 30))).status()).toBe(201);
+  await pause(request, false);
+});
+test('TC-G6-6 ค้างปกติ 180 แล้วส่ง 29 (209) → 429 · Retry-After 120', async ({ page, request }) => {
   await loginOk(page, 'staff1');
   await pause(request, true);
   for (let i = 0; i < 6; i++) expect((await submitApi(page, many(`ค้าง ${i}`, 30))).status).toBe(201);
-  expect((await submitApi(page, many('ด่วน', 5), { urgent: true })).status).toBe(201);
-  const r = await submitUi(page, many('เกินเพดาน', 29)); // 180 + 29 = 209
+  const r = await submitUi(page, many('เกินเพดาน', 29));
   expect(r.status()).toBe(429);
   expect(r.headers()['retry-after']).toBe('120');
   await expect(page.getByTestId('submit-error')).toContainText('2');
@@ -296,6 +304,36 @@ test('TC-G9-4 แก้ ALERT เป็น OK แล้วอัตราเป�
 test('TC-G9-5 OK 1 + ALERT 15 = 6.25 → ปัดครึ่งขึ้นเป็น 6.3', async ({ page }) => {
   await submitMix(page, 1, 15);
   await expect(await reportRow(page)).toHaveAttribute('data-ok-rate', '6.3');
+});
+async function submitAs(page, user, lines) {
+  await page.context().clearCookies();
+  await loginOk(page, user);
+  expect((await submitUi(page, lines)).status()).toBe(201);
+}
+async function reportRows(page) {
+  await page.context().clearCookies();
+  await loginOk(page, 'reviewer1');
+  await page.goto('/report');
+  return page.$$eval('[data-testid="report-row"]', (els) => els.map((e) => Object.fromEntries([...e.attributes].filter((a) => a.name.startsWith('data-')).map((a) => [a.name.slice(5), a.value]))));
+}
+test('TC-G9-6 ทุกสถานะ: OK 3 + WARN 1 + ALERT 1 + INVALID 1 + ERROR 1 → 60.0 ไม่นับ INVALID และ ERROR', async ({ page }) => {
+  await submitAs(page, 'staff1', ['ใช้ดี 1', 'ใช้ดี 2', 'ใช้ดี 3', '[[q:50]] มีสีดำไหม', '[[neg:90]] ส่งช้า', 'ดี', '[[neu:90]] poison']);
+  await waitFinal(page, 7);
+  const u1 = (await reportRows(page)).find((r) => r.unit === 'U1');
+  expect(u1).toMatchObject({ total: '7', 'n-ok': '3', 'n-warn': '1', 'n-alert': '1', 'n-invalid': '1', 'n-error': '1', 'ok-rate': '60.0', alert: 'none' });
+});
+test('TC-G9-7 รายงานแยกหน่วยงาน: U1 60.0 ไม่แดง · U2 57.1 แดง · CSV 2 แถวตรงกัน', async ({ page }) => {
+  await submitAs(page, 'staff1', [...many('ใช้ดี', 3), ...many('[[neg:90]] ส่งช้า', 2)]);
+  await submitAs(page, 'staff2', [...many('ใช้ดี', 4), ...many('[[neg:90]] ส่งช้า', 3), 'ดี', '55']);
+  await page.context().clearCookies(); await loginOk(page, 'reviewer1');
+  await expect.poll(async () => (await reportRows(page)).reduce((a, r) => a + Number(r.total), 0), { timeout: 30000 }).toBe(14);
+  const rows = await reportRows(page);
+  expect(rows.find((r) => r.unit === 'U1')).toMatchObject({ total: '5', 'ok-rate': '60.0', alert: 'none' });
+  expect(rows.find((r) => r.unit === 'U2')).toMatchObject({ total: '9', 'n-invalid': '2', 'ok-rate': '57.1', alert: 'red' });
+  const href = await page.getByTestId('report-export-csv').getAttribute('href');
+  const lines = (await (await page.request.get(href)).text()).trim().split(/\r?\n/).slice(1).map((l) => l.split(','));
+  expect(lines.find((l) => l[1] === 'U1')[8]).toBe('60.0');
+  expect(lines.find((l) => l[1] === 'U2')[8]).toBe('57.1');
 });
 test('TC-G11-1 CSV ตรงกับ report-row', async ({ page }) => {
   await submitMix(page, 5, 3, 1);
@@ -428,6 +466,21 @@ test('TC-STAMP-1 build-stamp ทุกหน้า', async ({ page }) => {
   }
   await page.goto('/login');
   await expect(page.getByTestId('build-stamp')).toBeVisible();
+});
+test('TC-BATCH-1 ชุด 17 ข้อความ: data-item 1…17 ตรงกับบรรทัด · ก่อนถูกหยิบเป็น QUEUED และ data-seq ว่าง', async ({ page, request }) => {
+  const cases = [['[[neg:79]] ส่งช้ามาก', 'WARN'], ['[[neg:80]] ส่งช้ามาก', 'ALERT'], ['ดี', 'INVALID'], ['[[pos:50]] ใช้ได้เลย', 'OK'], ['[[q:10]] มีสีดำไหม', 'WARN'], ['[[neu:49]] ก็ธรรมดา', 'WARN'], ['[[xx:90]] ส่งช้ามาก', 'INVALID'],
+    ['[[pos:51]] ใช้ได้เลย', 'OK'], ['[[neg:81]] ส่งช้ามาก', 'ALERT'], ['ดีๆ', 'OK'], ['[[q:99]] มีสีดำไหม', 'WARN'], ['[[neu:50]] ก็ธรรมดา', 'OK'], ['[[pos:49]] ใช้ได้เลย', 'WARN'], ['ดีนะ', 'OK'], ['[[neg:95]] แย', 'INVALID'], ['สินค้าถึงแล้ว', 'OK'], ['[[neu:51]] ก็ธรรมดา', 'OK']];
+  await loginOk(page, 'staff1');
+  await pause(request, true);
+  expect((await submitUi(page, cases.map((c) => c[0]))).status()).toBe(201);
+  await page.goto('/results');
+  const queued = await readRows(page);
+  expect(queued.map((r) => r.item).sort((a, b) => a - b)).toEqual(cases.map((_, k) => String(k + 1)).sort((a, b) => a - b));
+  expect(queued.every((r) => r.status === 'QUEUED' && r.seq === '' && r.unit === 'U1' && r.urgent === 'false')).toBe(true);
+  await pause(request, false);
+  const rows = await waitFinal(page, 17);
+  for (const [k, [, want]] of cases.entries()) expect(rowOf(rows, String(k + 1)).status, `data-item ${k + 1}`).toBe(want);
+  expect(new Set(rows.map((r) => r.seq)).size).toBe(17);
 });
 test('TC-RES-1 /results แสดง 330 แถวในหน้าเดียว ใหม่อยู่บน', async ({ page }) => {
   test.setTimeout(240000);

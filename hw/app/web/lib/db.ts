@@ -7,7 +7,7 @@ export const pool: Pool =
   g.__sgPool ??
   (g.__sgPool = new Pool({
     connectionString:
-      process.env.DATABASE_URL ?? "postgresql://sitegate:sitegate-local@db:5432/sitegate",
+      process.env.DATABASE_URL ?? "postgresql://voc:voc-local@db:5432/voc",
     max: 10,
   }));
 

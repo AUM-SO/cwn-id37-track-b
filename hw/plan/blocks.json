@@ -138,8 +138,8 @@
     },
     {
       "id": "B11",
-      "title": "สคริปต์วัดชุดลับ, loadgen SSE, failover และ Live Training Dashboard",
-      "size": "L",
+      "title": "loadgen SSE (ai/loadgen/loadgen.py)",
+      "size": "M",
       "depends_on": [
         "B04",
         "B05"
@@ -147,8 +147,34 @@
       "skill": "yolo",
       "difficulty": 3,
       "output": "ai/loadgen/loadgen.py",
-      "done": "ai/eval/run_eval.py + score.py, ai/loadgen/loadgen.py + summarize.py + failover.py, ai/run_load_failover.sh, ai/rehearse_mock.sh, dashboard/ (server.py app.js capture.js backcheck.js) ปรับเป็นแทร็ก B ครบ และซ้อมกับ mock-ai จริงผ่าน NGINX แบบย่อเวลาได้ผลที่ summarize.py คำนวณซ้ำตรง",
+      "done": "ai/loadgen/loadgen.py ตามโปรโตคอล การวัด Serving ของแทร็ก B (SSE · ขั้น 1–512 · warm-up 10 + วัด 60 วินาที · หยุดเมื่อไม่ผ่าน SLO 2 ขั้นติด · loadgen_raw.jsonl ทุกคำขอ) ซ้อมกับ mock-ai ผ่าน NGINX แล้วคำนวณซ้ำตรง",
       "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/ref/homework/README.md หัวข้อ การวัดคุณภาพบนชุดวัดผลลับ, การวัด Serving, รูปแบบของไฟล์ผล, schema ของ predictions.jsonl, ระบบหลักฐานขั้นที่ 4, K7-K11, K15 และ /workspace/id37b/ref/homework/problems/02_voice_of_customer.md หัวข้อ 6, 8 และ /workspace/id37b/ref/labs/lab7/loadgen.py. nonce 01an7lyf64w2, tag hw-37b-01an7l, API model ชื่อ base และ voc. run_eval.py: ORDER, 4 คำขอพร้อมกัน, base → baseline_predictions.jsonl แล้ว voc → predictions.jsonl, raw และ answer จาก ai/common/answer.py, ไม่ส่งซ้ำ, error นับผิด. loadgen.py: closed-loop think time 0, asyncio, stream + include_usage, ขั้น 1 2 4 8 16 32 64 128 256 512, warm-up 10 + วัด 60 วินาที, หยุดเมื่อไม่ผ่าน SLO 2 ขั้นติด, t_first = chunk แรกที่ content ไม่ว่าง, completion_tokens < 2 หรือไม่มี [DONE] เป็น error, stream_broken, timeout 60 วินาที, บันทึกทุกคำขอรวม warm-up, เพียงพอสำหรับ 512 ผู้ใช้โดย client ไม่เป็นคอขวด (ตรวจ ulimit). SLO ttft p95 ≤ 2000, speed p5 ≥ 15.0, error < 1%. failover.py: N_f, หยุดวินาทีที่ 30 ด้วย cluster.sh kill-gpu1, นับ stream_broken แยก. dashboard: กราฟ train loss, val loss, macro_f1 จากไฟล์ log ของ ai/train (คอลัมน์ตาม README), ช่อง eval อ่าน baseline_predictions.jsonl และ predictions.jsonl. capture.js จับทุก 20 วินาทีตรงจังหวะและส่งภาพผ่าน HTTP ไปที่ dashboard server ปลายทาง (ไม่ใช้ ssh ต่อภาพ) พร้อมลองซ้ำภายใน 60 วินาที. ตัวเลือกย่อเวลา (--warmup --measure --levels) ใช้ซ้อมเท่านั้น"
+    },
+    {
+      "id": "B13",
+      "title": "สคริปต์วัดคุณภาพชุดวัดผลลับ (run_eval · score) และสคริปต์ซ้อมโหมดจำลอง",
+      "size": "M",
+      "depends_on": [
+        "B11"
+      ],
+      "skill": "yolo",
+      "difficulty": 3,
+      "output": "ai/eval/run_eval.py",
+      "done": "run_eval.py (ORDER · 4 คำขอพร้อมกัน · base → baseline_predictions.jsonl · voc → predictions.jsonl) · score.py (ตรวจ K7 K9 + macro_f1 recall_neg accuracy_pct) · rehearse_mock.sh ซ้อมกับ mock-ai ผ่าน NGINX ผ่านทุกข้อ",
+      "detail": "บล็อกต่อจาก B11: B11 ทำเฉพาะ loadgen.py (ข้อกำหนดไฟล์ผลของ B11 แคบเกินไป) สคริปต์ที่เหลือเป็นของแทร็ก A จึงเพิ่มบล็อกนี้"
+    },
+    {
+      "id": "B14",
+      "title": "summarize · failover · run_load_failover · Live Training Dashboard (capture ทุก 20 วินาทีแบบ 3 ลูปอิสระ)",
+      "size": "M",
+      "depends_on": [
+        "B11"
+      ],
+      "skill": "yolo",
+      "difficulty": 3,
+      "output": "ai/loadgen/summarize.py",
+      "done": "summarize.py + failover.py + run_load_failover.sh + dashboard/ ปรับเป็นแทร็ก B · capture.js ตารางเวลาคงที่ · คิวคัดลอก async · ซ้อมช้า 15 วินาทีแล้วช่วงห่าง 20 ± 2 วินาที",
+      "detail": "บล็อกต่อจาก B11 (เหตุผลเดียวกับ B13) · แก้บั๊ก K15 และ stopped_upstreams ที่พบจากการทำแทร็ก A"
     },
     {
       "id": "B12",
@@ -159,7 +185,9 @@
         "B08",
         "B09",
         "B10",
-        "B11"
+        "B11",
+        "B13",
+        "B14"
       ],
       "skill": "cyolo",
       "difficulty": 3,

@@ -1,5 +1,5 @@
 /**
- * SiteGate · Outbox Dispatcher (B06) — DESIGN §3 / §6 · FR-05 · FR-07 · BR-G4 · BR-G5 · Telemetry
+ * VoiceOfCustomer · Outbox Dispatcher (B06) — DESIGN §3 / §5 / §6 · BR-G4 · BR-G5 · Telemetry
  *
  * Runs as a background loop inside the web (Next.js) process — no extra service.
  *   - Picks one item at a time from `items` (the Outbox) with `FOR UPDATE SKIP LOCKED`,
@@ -7,40 +7,57 @@
  *   - G4: urgent first; when a normal item is waiting and `urgent_streak >= 4`, pick the oldest normal.
  *         Picking urgent → urgent_streak + 1 · picking normal → 0. Same lane = oldest `received_at`, then id.
  *   - `seq` = ++dispatcher_state.seq_counter only on an item's FIRST pick (attempts = 0); retries keep it.
- *   - G5: every send writes a row in `attempts`; `X-Attempt: n` (1..3); HTTP ≠ 200 or > 60 s = failure;
+ *   - Send (§5): POST {AI_BASE_URL}/v1/chat/completions · `Authorization: Bearer <AI_API_KEY>` ·
+ *         `X-Attempt: n` · body = buildChatRequest(items.text, AI_MODEL) from web/lib/prompt.ts
+ *         (temperature 0, max_tokens 16, logprobs true, top_logprobs 1, stream false; model from env AI_MODEL,
+ *         default `voc`). The text is sent as stored (mock prefix kept).
+ *   - G5: every send writes a row in `attempts`; `X-Attempt: n` (1..3); HTTP ≠ 200, > 60 s, or an answer
+ *         that cannot be parsed (answerFromCompletion → answer = null) = failure;
  *         failure with n < 3 → back to `queued` (original position, `received_at` unchanged);
  *         n = 3 → state `failed`, status `ERROR`. A 4th send is never made.
- *   - 200 → status = evaluateStatus(answer) from web/lib/rules.ts; stores raw, answer,
- *         X-Request-Id and X-Upstream (comma-separated list split; the last address answered).
+ *   - Success → { raw, answer } = answerFromCompletion(body) (web/lib/answer.ts);
+ *         status = evaluateStatus(answer, L) (web/lib/rules.ts, L = textLength(text));
+ *         stores raw, answer, X-Request-Id and X-Upstream (comma-separated list split; the last address answered).
  *   - Honours `dispatcher_state.paused` (checked on every pick; in-flight requests finish).
+ *   - Customer text is never logged: log lines and attempts.error carry only ids, HTTP codes and error kinds.
  *
  * Schema mapping (web/db/schema.sql, B03): state queued|dispatching|done|failed (DESIGN QUEUED|PROCESSING|DONE)
  *   items.attempts = number of sends started (incremented at pick, so X-Attempt = attempts).
  *   items.lease_until guards crashed sends: an expired lease counts as a failed attempt.
  *   items.seq is NOT NULL in the schema, so the submit route stores a placeholder (e.g. nextSeq(c));
  *   the dispatcher overwrites it on the first pick → show `data-seq` only when attempts > 0.
+ *   items.answer (TEXT) = JSON `{"label","conf_pct"}` · items.raw (JSONB) = `{"text","logprobs","completion_tokens"}`.
  *
- * Start: `startDispatcher()` (idempotent per process). Auto-starts when this module is imported in the
- * Next.js nodejs runtime (set DISPATCHER_AUTOSTART=0 to disable); recommended hook — web/instrumentation.ts:
- *     export async function register() {
- *       if (process.env.NEXT_RUNTIME === 'nodejs') (await import('./dispatcher')).startDispatcher();
- *     }
+ * Start: `startDispatcher()` (idempotent per process), called from web/instrumentation.ts. Also auto-starts
+ * when this module is imported in the Next.js nodejs runtime (set DISPATCHER_AUTOSTART=0 to disable).
  *
- * Unit tests (pure parts: G4 order, seq, G5, X-Upstream, telemetry) — no DB, no npm install needed:
+ * Unit tests (pure parts: G4 order, seq, G5, request, answer → status, X-Upstream, telemetry) — no DB,
+ * no npm install needed:
  *     cd web && node --import ./tests/ts-resolve.mjs --test dispatcher/index.ts
  */
 import type { PoolClient } from 'pg';
-import { answerFromRaw, evaluateStatus, parseAnswer } from '../lib/rules';
-import type { Answer, ModelStatus } from '../lib/rules';
+import { answerFromCompletion } from '../lib/answer';
+import type { ParsedAnswer, RawResult } from '../lib/answer';
+import { buildChatRequest, DEFAULT_MODEL } from '../lib/prompt';
+import type { ChatRequest } from '../lib/prompt';
+import {
+  ATTEMPT_TIMEOUT_MS,
+  MAX_ATTEMPTS as RULES_MAX_ATTEMPTS,
+  URGENT_STREAK_MAX as RULES_URGENT_STREAK_MAX,
+  attemptFailed,
+  evaluateStatus,
+  textLength,
+} from '../lib/rules';
+import type { ModelStatus } from '../lib/rules';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-export const MAX_ATTEMPTS = 3; // G5
-export const URGENT_STREAK_MAX = 4; // G4
+export const MAX_ATTEMPTS = RULES_MAX_ATTEMPTS; // G5 (3) — single source: web/lib/rules.ts
+export const URGENT_STREAK_MAX = RULES_URGENT_STREAK_MAX; // G4 (4)
 export const CONCURRENCY = 8; // DESIGN §6
-export const REQUEST_TIMEOUT_MS = 60_000; // G5
+export const REQUEST_TIMEOUT_MS = ATTEMPT_TIMEOUT_MS; // G5 (60 s)
 export const POLL_MS = 100; // DESIGN §3
 export const LEASE_MS = REQUEST_TIMEOUT_MS + 15_000;
 export const REAP_EVERY_MS = 5_000;
@@ -162,29 +179,47 @@ export function failoverFromError(error: string | null | undefined): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Pure logic: response → result
+// Pure logic: response → result (DESIGN §5 + G5)
 // ---------------------------------------------------------------------------
 
-export interface DetectResult {
-  status: ModelStatus;
-  answer: Answer | null;
-  raw: unknown;
-  /** answer recomputed from raw disagrees with the model's answer (logged only). */
-  mismatch: boolean;
+export interface SendResult {
+  httpStatus: number | null;
+  requestId: string | null;
+  upstreamHeader: string | null;
+  /** Parsed JSON body (null when missing or not JSON). */
+  body: unknown;
+  /** Transport-level error (HTTP ≠ 200, timeout, network) or null. Never contains customer text. */
+  error: string | null;
+  /** Wall time of the send (headers + body). */
+  elapsedMs: number;
 }
 
-/** 200 body → status via rules.ts (answer; falls back to answer recomputed from raw). */
-export function resultFromBody(body: unknown): DetectResult {
-  const b = (body && typeof body === 'object' ? body : {}) as { raw?: unknown; answer?: unknown };
-  const raw = b.raw ?? null;
-  const fromModel = parseAnswer(b.answer);
-  const fromRaw = answerFromRaw(raw);
-  const answer = fromModel ?? fromRaw;
-  const mismatch =
-    !!fromModel &&
-    !!fromRaw &&
-    (fromModel.P !== fromRaw.P || fromModel.NH !== fromRaw.NH || fromModel.NM !== fromRaw.NM || fromModel.NV !== fromRaw.NV);
-  return { status: evaluateStatus(answer), answer, raw, mismatch };
+export interface AttemptOutcome {
+  /** true = attempt succeeded (HTTP 200, ≤ 60 s, answer parsed). */
+  ok: boolean;
+  /** evaluateStatus(answer, L) when ok, otherwise null. */
+  status: ModelStatus | null;
+  answer: ParsedAnswer | null;
+  raw: RawResult | null;
+  /** Reason stored in attempts.error when !ok. */
+  error: string | null;
+}
+
+/**
+ * One send → G5 verdict + status. `text` = items.text as stored (L is counted without the mock prefix).
+ * HTTP 200 whose answer cannot be parsed is a failed attempt (G5), not INVALID.
+ */
+export function outcomeOf(r: SendResult, text: string): AttemptOutcome {
+  const parsed = r.httpStatus === 200 ? answerFromCompletion(r.body) : null;
+  const answer = parsed?.answer ?? null;
+  if (attemptFailed(r.httpStatus, r.elapsedMs, answer)) {
+    let error = r.error;
+    if (!error && r.httpStatus !== 200) error = `HTTP ${r.httpStatus ?? '-'}`;
+    if (!error && !(r.elapsedMs <= REQUEST_TIMEOUT_MS)) error = `timeout ${REQUEST_TIMEOUT_MS / 1000}s`;
+    if (!error) error = 'unparseable answer';
+    return { ok: false, status: null, answer: null, raw: parsed?.raw ?? null, error };
+  }
+  return { ok: true, status: evaluateStatus(answer, textLength(text)), answer, raw: parsed!.raw, error: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -247,7 +282,7 @@ export function computeUpstreamRows(
 }
 
 // ---------------------------------------------------------------------------
-// Config
+// Config (env: AI_BASE_URL · AI_API_KEY · AI_MODEL)
 // ---------------------------------------------------------------------------
 
 function env(name: string, fallback: string): string {
@@ -255,8 +290,12 @@ function env(name: string, fallback: string): string {
   return v && v.trim() ? v.trim() : fallback;
 }
 
-export function detectUrl(): string {
-  return `${env('AI_BASE_URL', 'http://nginx:8080').replace(/\/+$/, '')}/v1/detect`;
+export function chatUrl(): string {
+  return `${env('AI_BASE_URL', 'http://nginx:8080').replace(/\/+$/, '')}/v1/chat/completions`;
+}
+
+export function aiModel(): string {
+  return env('AI_MODEL', DEFAULT_MODEL);
 }
 
 // ---------------------------------------------------------------------------
@@ -270,8 +309,8 @@ function db(): Promise<DbModule> {
 }
 
 export interface PickedItem extends Candidate {
-  batchId: number | null;
-  filename: string;
+  /** Customer text (items.text) — sent to the model, never logged. */
+  text: string;
   urgent: boolean;
   attempt: number;
   seq: string;
@@ -279,13 +318,12 @@ export interface PickedItem extends Candidate {
   attemptRowId: string;
 }
 
-const LANE_SQL = `SELECT id::text AS id, batch_id, filename, urgent, attempts
+const LANE_SQL = `SELECT id::text AS id, text, urgent, attempts
   FROM items WHERE state = '${STATE.QUEUED}' AND urgent = $1
   ORDER BY received_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`;
 
 interface LaneRow extends Candidate {
-  batch_id: number | null;
-  filename: string;
+  text: string;
   urgent: boolean;
 }
 
@@ -300,7 +338,7 @@ export async function pickOne(c: PoolClient): Promise<PickedItem | 'paused' | nu
   const streak = Number(st.rows[0].urgent_streak) || 0;
 
   const toCand = (r: any): LaneRow | null =>
-    r ? { id: String(r.id), attempts: Number(r.attempts) || 0, batch_id: r.batch_id, filename: r.filename, urgent: !!r.urgent } : null;
+    r ? { id: String(r.id), attempts: Number(r.attempts) || 0, text: String(r.text ?? ''), urgent: !!r.urgent } : null;
   const u = toCand((await c.query(LANE_SQL, [true])).rows[0]);
   const n = toCand((await c.query(LANE_SQL, [false])).rows[0]);
 
@@ -336,8 +374,7 @@ export async function pickOne(c: PoolClient): Promise<PickedItem | 'paused' | nu
   return {
     id: it.id,
     attempts: plan.attempt,
-    batchId: it.batch_id,
-    filename: it.filename,
+    text: it.text,
     urgent: it.urgent,
     attempt: plan.attempt,
     seq: upd.rows[0].seq,
@@ -370,134 +407,36 @@ export async function reapExpired(c: PoolClient): Promise<number> {
 }
 
 // ---------------------------------------------------------------------------
-// Image source
+// HTTP send (DESIGN §5)
 // ---------------------------------------------------------------------------
 
-export interface ImageData {
-  bytes: Uint8Array;
-  filename: string;
-}
-export type ImageLoader = (item: PickedItem) => Promise<ImageData | null>;
-
-let customLoader: ImageLoader | null = null;
-/** The submit route may register how image bytes are stored (schema.sql has no image column). */
-export function setImageLoader(fn: ImageLoader | null): void {
-  customLoader = fn;
-}
-
-const BYTEA_COLS = ['image', 'image_bytes', 'bytes', 'content'];
-const PATH_COLS = ['image_path', 'file_path', 'storage_path', 'path'];
-let columnProbe: Promise<{ bytea: string | null; path: string | null }> | null = null;
-
-function probeColumns(): Promise<{ bytea: string | null; path: string | null }> {
-  return (columnProbe ??= (async () => {
-    const { query } = await db();
-    const r = await query(
-      `SELECT column_name FROM information_schema.columns WHERE table_name = 'items' AND column_name = ANY($1::text[])`,
-      [[...BYTEA_COLS, ...PATH_COLS]],
-    );
-    const have = new Set(r.rows.map((x: any) => x.column_name as string));
-    return { bytea: BYTEA_COLS.find((c) => have.has(c)) ?? null, path: PATH_COLS.find((c) => have.has(c)) ?? null };
-  })().catch((e) => {
-    columnProbe = null;
-    throw e;
-  }));
-}
-
-/** Tiny JPEG header used only in AI_MODE=mock when no bytes are stored (mock answers from the filename). */
-const MOCK_PLACEHOLDER = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
-let warnedPlaceholder = false;
-
-async function readFileIfAny(paths: string[]): Promise<Uint8Array | null> {
-  const fs = await import('node:fs/promises');
-  for (const p of paths) {
-    try {
-      return new Uint8Array(await fs.readFile(p));
-    } catch {
-      /* try next */
-    }
-  }
-  return null;
-}
-
-export async function loadImage(item: PickedItem): Promise<ImageData | null> {
-  if (customLoader) {
-    const r = await customLoader(item);
-    if (r) return r;
-  }
-  const cols = await probeColumns();
-  const { query } = await db();
-  if (cols.bytea) {
-    const r = await query(`SELECT "${cols.bytea}" AS b FROM items WHERE id = $1`, [item.id]);
-    const b = r.rows[0]?.b;
-    if (b && b.length) return { bytes: new Uint8Array(b), filename: item.filename };
-  }
-  const path = await import('node:path');
-  const candidates: string[] = [];
-  if (cols.path) {
-    const r = await query(`SELECT "${cols.path}" AS p FROM items WHERE id = $1`, [item.id]);
-    if (r.rows[0]?.p) candidates.push(String(r.rows[0].p));
-  }
-  const dir = env('UPLOAD_DIR', path.join(process.cwd(), 'data', 'uploads'));
-  const safeName = path.basename(item.filename);
-  candidates.push(
-    path.join(dir, item.id),
-    path.join(dir, `${item.id}_${safeName}`),
-    path.join(dir, `${item.id}-${safeName}`),
-  );
-  if (item.batchId != null) candidates.push(path.join(dir, String(item.batchId), safeName));
-  const bytes = await readFileIfAny(candidates);
-  if (bytes) return { bytes, filename: item.filename };
-  if (env('AI_MODE', 'mock') === 'mock') {
-    if (!warnedPlaceholder) {
-      warnedPlaceholder = true;
-      log('warn', `no stored image bytes for items (UPLOAD_DIR=${dir}); AI_MODE=mock → sending placeholder, mock answers from filename`);
-    }
-    return { bytes: MOCK_PLACEHOLDER, filename: item.filename };
-  }
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// HTTP send
-// ---------------------------------------------------------------------------
-
-export interface SendResult {
-  httpStatus: number | null;
-  requestId: string | null;
-  upstreamHeader: string | null;
-  body: unknown;
-  error: string | null;
-}
-
-function contentType(name: string): string {
-  return /\.png$/i.test(name) ? 'image/png' : 'image/jpeg';
-}
-
-export async function sendDetect(img: ImageData, attempt: number, fetchImpl: typeof fetch = fetch): Promise<SendResult> {
-  const form = new FormData();
-  form.append('file', new Blob([new Uint8Array(img.bytes)], { type: contentType(img.filename) }), img.filename);
+/** POST /v1/chat/completions through NGINX for one item text; `attempt` → X-Attempt (1..3). */
+export async function sendChat(text: string, attempt: number, fetchImpl: typeof fetch = fetch): Promise<SendResult> {
+  const payload: ChatRequest = buildChatRequest(text, aiModel());
+  const t0 = Date.now();
   try {
-    const res = await fetchImpl(detectUrl(), {
+    const res = await fetchImpl(chatUrl(), {
       method: 'POST',
-      headers: { Authorization: `Bearer ${env('AI_API_KEY', 'hw-ai-key')}`, 'X-Attempt': String(attempt) },
-      body: form,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env('AI_API_KEY', 'hw-ai-key')}`,
+        'X-Attempt': String(attempt),
+      },
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), // covers headers + body (G5: > 60 s = failure)
     });
-    const text = await res.text();
+    const raw = await res.text();
     let body: unknown = null;
     try {
-      body = text ? JSON.parse(text) : null;
+      body = raw ? JSON.parse(raw) : null;
     } catch {
       body = null;
     }
     const requestId = res.headers.get('x-request-id');
     const upstreamHeader = res.headers.get('x-upstream');
-    if (res.status !== 200) return { httpStatus: res.status, requestId, upstreamHeader, body, error: `HTTP ${res.status}` };
-    if (body === null || typeof body !== 'object') {
-      return { httpStatus: 200, requestId, upstreamHeader, body: null, error: 'invalid JSON body' };
-    }
-    return { httpStatus: 200, requestId, upstreamHeader, body, error: null };
+    const elapsedMs = Date.now() - t0;
+    const error = res.status !== 200 ? `HTTP ${res.status}` : body === null ? 'invalid JSON body' : null;
+    return { httpStatus: res.status, requestId, upstreamHeader, body, error, elapsedMs };
   } catch (e: any) {
     const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError';
     return {
@@ -505,7 +444,8 @@ export async function sendDetect(img: ImageData, attempt: number, fetchImpl: typ
       requestId: null,
       upstreamHeader: null,
       body: null,
-      error: timeout ? `timeout ${REQUEST_TIMEOUT_MS / 1000}s` : `network: ${String(e?.cause?.code ?? e?.message ?? e)}`,
+      error: timeout ? `timeout ${REQUEST_TIMEOUT_MS / 1000}s` : `network: ${String(e?.cause?.code ?? e?.name ?? 'error')}`,
+      elapsedMs: Date.now() - t0,
     };
   }
 }
@@ -514,10 +454,10 @@ export async function sendDetect(img: ImageData, attempt: number, fetchImpl: typ
 // Recording results
 // ---------------------------------------------------------------------------
 
-async function finishAttempt(c: PoolClient, item: PickedItem, r: SendResult, ok: boolean, up: UpstreamInfo): Promise<void> {
+async function finishAttempt(c: PoolClient, item: PickedItem, r: SendResult, o: AttemptOutcome, up: UpstreamInfo): Promise<void> {
   await c.query(
     `UPDATE attempts SET upstream = $2, http_status = $3, ok = $4, error = $5, finished_at = now() WHERE id = $1`,
-    [item.attemptRowId, up.answered, r.httpStatus, ok, attemptErrorText(ok ? null : r.error, up.failedOver)],
+    [item.attemptRowId, up.answered, r.httpStatus, o.ok, attemptErrorText(o.ok ? null : o.error, up.failedOver)],
   );
 }
 
@@ -537,31 +477,29 @@ async function withRequestIdRetry(c: PoolClient, sql: string, params: any[], rid
   }
 }
 
-export async function recordSuccess(item: PickedItem, r: SendResult): Promise<ModelStatus | null> {
+export async function recordSuccess(item: PickedItem, r: SendResult, o: AttemptOutcome): Promise<ModelStatus | null> {
   const up = parseUpstream(r.upstreamHeader);
-  const res = resultFromBody(r.body);
-  if (res.mismatch) log('warn', `item ${item.id}: answer differs from answer recomputed from raw`);
   const { tx } = await db();
   const n = await tx(async (c) => {
-    await finishAttempt(c, item, r, true, up);
+    await finishAttempt(c, item, r, o, up);
     return withRequestIdRetry(
       c,
       `UPDATE items SET state = '${STATE.DONE}', status = $2, original_status = $2,
          raw = $3::jsonb, answer = $4, request_id = $5, upstream = $6, lease_until = NULL, updated_at = now()
        WHERE id = $1 AND state = '${STATE.PROCESSING}' AND attempts = $7`,
-      [item.id, res.status, JSON.stringify(res.raw), res.answer ? JSON.stringify(res.answer) : null, r.requestId, up.answered, item.attempt],
+      [item.id, o.status, JSON.stringify(o.raw), o.answer ? JSON.stringify(o.answer) : null, r.requestId, up.answered, item.attempt],
       4,
     );
   });
-  return n ? res.status : null;
+  return n ? o.status : null;
 }
 
-export async function recordFailure(item: PickedItem, r: SendResult): Promise<'retry' | 'error' | null> {
+export async function recordFailure(item: PickedItem, r: SendResult, o: AttemptOutcome): Promise<'retry' | 'error' | null> {
   const up = parseUpstream(r.upstreamHeader);
   const outcome = failureOutcome(item.attempt);
   const { tx } = await db();
   const n = await tx(async (c) => {
-    await finishAttempt(c, item, r, false, up);
+    await finishAttempt(c, item, r, o, up);
     return withRequestIdRetry(
       c,
       outcome === 'error'
@@ -604,7 +542,7 @@ interface Handle {
   lastLog: number;
 }
 
-const G = globalThis as unknown as { __sgDispatcher?: Handle };
+const G = globalThis as unknown as { __vocDispatcher?: Handle };
 
 function log(level: 'info' | 'warn' | 'error', msg: string): void {
   const line = `[dispatcher] ${msg}`;
@@ -631,16 +569,14 @@ function wakeUp(h: Handle | undefined): void {
 
 async function processItem(h: Handle, item: PickedItem): Promise<void> {
   try {
-    const img = await loadImage(item);
-    const r: SendResult = img
-      ? await sendDetect(img, item.attempt)
-      : { httpStatus: null, requestId: null, upstreamHeader: null, body: null, error: 'image bytes not found' };
-    if (r.httpStatus === 200 && !r.error) {
-      if (await recordSuccess(item, r)) h.stats.done++;
+    const r = await sendChat(item.text, item.attempt);
+    const o = outcomeOf(r, item.text);
+    if (o.ok) {
+      if (await recordSuccess(item, r, o)) h.stats.done++;
     } else {
-      const o = await recordFailure(item, r);
-      if (o === 'retry') h.stats.retried++;
-      else if (o === 'error') h.stats.errored++;
+      const f = await recordFailure(item, r, o);
+      if (f === 'retry') h.stats.retried++;
+      else if (f === 'error') h.stats.errored++;
     }
   } catch (e: any) {
     // DB unreachable while recording: the lease expires and reapExpired() counts it as a failed attempt.
@@ -693,7 +629,7 @@ async function runLoop(h: Handle): Promise<void> {
 
 /** Start the background loop once per process (safe to call many times). */
 export function startDispatcher(): DispatcherStats {
-  const cur = G.__sgDispatcher;
+  const cur = G.__vocDispatcher;
   if (cur && !cur.stopping && cur.loop) return cur.stats;
   const h: Handle = {
     stats: {
@@ -707,17 +643,17 @@ export function startDispatcher(): DispatcherStats {
     lastReap: 0,
     lastLog: 0,
   };
-  G.__sgDispatcher = h;
+  G.__vocDispatcher = h;
   h.loop = runLoop(h).finally(() => {
     h.stats.running = false;
   });
-  log('info', `started → ${detectUrl()} · concurrency ${CONCURRENCY} · timeout ${REQUEST_TIMEOUT_MS / 1000}s`);
+  log('info', `started → ${chatUrl()} · model ${aiModel()} · concurrency ${CONCURRENCY} · timeout ${REQUEST_TIMEOUT_MS / 1000}s`);
   return h.stats;
 }
 
 /** Stop picking and wait for in-flight sends to finish. */
 export async function stopDispatcher(): Promise<void> {
-  const h = G.__sgDispatcher;
+  const h = G.__vocDispatcher;
   if (!h) return;
   h.stopping = true;
   wakeUp(h);
@@ -725,7 +661,7 @@ export async function stopDispatcher(): Promise<void> {
 }
 
 export function dispatcherStats(): DispatcherStats | null {
-  return G.__sgDispatcher?.stats ?? null;
+  return G.__vocDispatcher?.stats ?? null;
 }
 
 /** For `POST /api/test/dispatcher {"paused": bool}`. */
@@ -735,7 +671,7 @@ export async function setPaused(paused: boolean): Promise<void> {
     `INSERT INTO dispatcher_state (id, paused) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET paused = EXCLUDED.paused`,
     [paused],
   );
-  const h = G.__sgDispatcher;
+  const h = G.__vocDispatcher;
   if (h) h.stats.paused = paused;
   wakeUp(h);
 }
@@ -971,10 +907,10 @@ if (isDirectRun()) {
     });
 
     test('X-Upstream with several addresses', () => {
-      assert.deepEqual(parseUpstream('127.0.0.1:8204, 127.0.0.1:8104'), {
-        all: ['127.0.0.1:8204', '127.0.0.1:8104'], answered: '127.0.0.1:8104', failedOver: ['127.0.0.1:8204'],
+      assert.deepEqual(parseUpstream('127.0.0.1:8002, 127.0.0.1:8001'), {
+        all: ['127.0.0.1:8002', '127.0.0.1:8001'], answered: '127.0.0.1:8001', failedOver: ['127.0.0.1:8002'],
       });
-      assert.deepEqual(parseUpstream('10.0.0.5:8201'), { all: ['10.0.0.5:8201'], answered: '10.0.0.5:8201', failedOver: [] });
+      assert.deepEqual(parseUpstream('10.0.0.5:8002'), { all: ['10.0.0.5:8002'], answered: '10.0.0.5:8002', failedOver: [] });
       assert.equal(parseUpstream('a:1, b:2 : c:3').answered, 'c:3');
       assert.deepEqual(parseUpstream(null), { all: [], answered: null, failedOver: [] });
       assert.equal(parseUpstream('').answered, null);
@@ -983,49 +919,185 @@ if (isDirectRun()) {
       assert.deepEqual(failoverFromError('HTTP 500; failover_from=x:1,y:2'), ['x:1', 'y:2']);
     });
 
-    test('resultFromBody uses evaluateStatus(answer) and falls back to raw', () => {
-      const raw = { boxes: [{ cls: 'Person', conf: 0.9 }, { cls: 'NO-Hardhat', conf: 0.8 }], conf_threshold: 0.25 };
-      const r = resultFromBody({ raw, answer: { P: 1, NH: 1, NM: 0, NV: 0 } });
-      assert.equal(r.status, evaluateStatus({ P: 1, NH: 1, NM: 0, NV: 0 }));
-      assert.equal(r.mismatch, false);
-      assert.deepEqual(resultFromBody({ raw }).answer, { P: 1, NH: 1, NM: 0, NV: 0 });
-      assert.equal(resultFromBody({}).status, 'INVALID');
-      assert.equal(resultFromBody({ raw, answer: { P: 3, NH: 0, NM: 0, NV: 0 } }).mismatch, true);
+    // A vLLM-shaped 200 body like mock-ai/server.py: label token logprob = ln((conf + 0.5) / 100).
+    const completion = (label: string, conf: number, content?: string) => {
+      const lp = conf >= 100 ? 0 : Math.log((conf + 0.5) / 100);
+      const toks: [string, number][] = [['{"', -0.0001], ['label', -0.0001], ['":', -0.0001], [' "', -0.0001], [label, lp], ['"}', -0.0001]];
+      return {
+        id: 'chatcmpl-x', model: 'voc',
+        choices: [{ index: 0, finish_reason: 'stop',
+          message: { role: 'assistant', content: content ?? toks.map((t) => t[0]).join('') },
+          logprobs: { content: toks.map(([token, logprob]) => ({ token, logprob, top_logprobs: [] })) } }],
+        usage: { prompt_tokens: 50, completion_tokens: toks.length, total_tokens: 50 + toks.length },
+      };
+    };
+    const ok200 = (body: unknown, elapsedMs = 120): SendResult => ({
+      httpStatus: 200, requestId: 'rid-1', upstreamHeader: 'mock-ai-0:8001', body, error: null, elapsedMs,
+    });
+
+    test('G4 matches rules.ts nextLane/URGENT_STREAK_MAX; G5 constants from rules.ts', async () => {
+      const rules = await import('../lib/rules');
+      for (let streak = 0; streak <= 6; streak++) {
+        for (const hasUrgent of [false, true]) {
+          for (const hasNormal of [false, true]) {
+            assert.equal(chooseLane({ urgentStreak: streak, hasUrgent, hasNormal }), rules.nextLane(streak, hasUrgent, hasNormal));
+          }
+        }
+      }
+      assert.equal(URGENT_STREAK_MAX, rules.URGENT_STREAK_MAX);
+      assert.equal(MAX_ATTEMPTS, rules.MAX_ATTEMPTS);
+      for (let n = 1; n <= 3; n++) assert.equal(failureOutcome(n) === 'error', rules.stateAfterFailure(n) === 'ERROR');
+    });
+
+    test('sendChat: POST /v1/chat/completions, Bearer, X-Attempt, OpenAI body with model from AI_MODEL', async () => {
+      const saved = { u: process.env.AI_BASE_URL, k: process.env.AI_API_KEY, m: process.env.AI_MODEL };
+      process.env.AI_BASE_URL = 'http://nginx:8080/';
+      process.env.AI_API_KEY = 'k-123';
+      process.env.AI_MODEL = 'base';
+      try {
+        const seen: { url?: string; init?: RequestInit } = {};
+        const fake = (async (url: any, init: any) => {
+          seen.url = String(url);
+          seen.init = init;
+          return new Response(JSON.stringify(completion('neg', 85)), {
+            status: 200,
+            headers: { 'content-type': 'application/json', 'x-request-id': 'abc', 'x-upstream': 'mock-ai-1:8002, mock-ai-0:8001' },
+          });
+        }) as typeof fetch;
+        const r = await sendChat('[[neg:85]] ของมาช้ามาก', 2, fake);
+        const url = seen.url;
+        const init = seen.init!;
+        assert.equal(url, 'http://nginx:8080/v1/chat/completions');
+        assert.equal(init.method, 'POST');
+        const hdr = init.headers as Record<string, string>;
+        assert.equal(hdr['X-Attempt'], '2');
+        assert.equal(hdr.Authorization, 'Bearer k-123');
+        assert.equal(hdr['Content-Type'], 'application/json');
+        const body = JSON.parse(String(init.body));
+        assert.equal(body.model, 'base');
+        assert.equal(body.temperature, 0);
+        assert.equal(body.max_tokens, 16);
+        assert.equal(body.logprobs, true);
+        assert.equal(body.top_logprobs, 1);
+        assert.equal(body.stream, false);
+        assert.equal(body.messages[0].role, 'system');
+        assert.deepEqual(body.messages[1], { role: 'user', content: '[[neg:85]] ของมาช้ามาก' });
+        assert.deepEqual(body, JSON.parse(JSON.stringify(buildChatRequest('[[neg:85]] ของมาช้ามาก', 'base'))));
+        assert.equal(r.httpStatus, 200);
+        assert.equal(r.error, null);
+        assert.equal(r.requestId, 'abc');
+        assert.equal(parseUpstream(r.upstreamHeader).answered, 'mock-ai-0:8001');
+        const o = outcomeOf(r, '[[neg:85]] ของมาช้ามาก');
+        assert.equal(o.ok, true);
+        assert.deepEqual(o.answer, { label: 'neg', conf_pct: 85 });
+        assert.equal(o.status, evaluateStatus({ label: 'neg', conf_pct: 85 }, textLength('[[neg:85]] ของมาช้ามาก')));
+        // default model `voc` when AI_MODEL is unset
+        delete process.env.AI_MODEL;
+        await sendChat('x', 1, fake);
+        assert.equal(JSON.parse(String(seen.init!.body)).model, 'voc');
+      } finally {
+        for (const [k, v] of [['AI_BASE_URL', saved.u], ['AI_API_KEY', saved.k], ['AI_MODEL', saved.m]] as const) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
+    });
+
+    test('sendChat: HTTP 500 / timeout / network → failed attempt without customer text in the error', async () => {
+      const text = 'poison ข้อความลับของลูกค้า';
+      const r500 = await sendChat(text, 1, (async () => new Response('{"error":"poison"}', { status: 500 })) as typeof fetch);
+      assert.equal(r500.httpStatus, 500);
+      assert.equal(r500.error, 'HTTP 500');
+      const timeout = await sendChat(text, 1, (async () => {
+        throw new DOMException('timed out', 'TimeoutError');
+      }) as typeof fetch);
+      assert.equal(timeout.httpStatus, null);
+      assert.equal(timeout.error, 'timeout 60s');
+      const net = await sendChat(text, 1, (async () => {
+        throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+      }) as typeof fetch);
+      assert.equal(net.error, 'network: ECONNREFUSED');
+      for (const r of [r500, timeout, net]) {
+        const o = outcomeOf(r, text);
+        assert.equal(o.ok, false);
+        assert.equal(o.status, null);
+        assert.ok(o.error && !o.error.includes('ลูกค้า') && !o.error.includes('poison'));
+      }
+    });
+
+    test('outcomeOf: answerFromCompletion + evaluateStatus(answer, L); unparseable answer = G5 failure', () => {
+      // status from rules.ts with L = textLength(text) (mock prefix not counted)
+      const cases: [string, string, number][] = [
+        ['[[pos:95]] บริการดีมาก', 'pos', 95],
+        ['[[neg:85]] ของเสียหาย', 'neg', 85],
+        ['[[q:70]] เปิดกี่โมง', 'q', 70],
+        ['[[neu:40]] รับทราบครับ', 'neu', 40],
+        ['[[pos:99]] ดี', 'pos', 99], // L = 1 → INVALID (R4)
+        ['[[xyz:90]] อะไรก็ได้', 'xyz', 90], // unknown label → INVALID (R4)
+      ];
+      for (const [text, label, conf] of cases) {
+        const o = outcomeOf(ok200(completion(label, conf)), text);
+        assert.equal(o.ok, true, text);
+        assert.deepEqual(o.answer, { label, conf_pct: conf });
+        assert.equal(o.status, evaluateStatus({ label, conf_pct: conf }, textLength(text)), text);
+        assert.equal(o.raw!.completion_tokens, 6);
+        assert.deepEqual(o.raw!.logprobs.map((t) => t.token), [label]);
+      }
+      assert.equal(outcomeOf(ok200(completion('pos', 95)), '[[pos:95]] บริการดีมาก').status, 'OK');
+      assert.equal(outcomeOf(ok200(completion('pos', 99)), '[[pos:99]] ดี').status, 'INVALID');
+      // 200 but not JSON / no label / no logprobs → failed attempt (not INVALID)
+      const noLp = completion('neg', 85) as any;
+      delete noLp.choices[0].logprobs;
+      const bad: unknown[] = [null, {}, completion('neg', 85, 'I think it is negative'), completion('neg', 85, '{"lbl": "neg"}'), noLp];
+      for (const body of bad) {
+        const o = outcomeOf(ok200(body), 'ข้อความทดสอบ');
+        assert.equal(o.ok, false);
+        assert.equal(o.status, null);
+        assert.equal(o.answer, null);
+      }
+      assert.equal(outcomeOf({ ...ok200(null), error: 'invalid JSON body' }, 'abc').error, 'invalid JSON body');
+      assert.equal(outcomeOf(ok200({}), 'abc').error, 'unparseable answer');
+      // > 60 s counts as failure even with a good answer
+      const slow = outcomeOf(ok200(completion('pos', 95), REQUEST_TIMEOUT_MS + 1), '[[pos:95]] บริการดีมาก');
+      assert.equal(slow.ok, false);
+      assert.equal(slow.error, 'timeout 60s');
+      // unparseable on attempts 1, 2, 3 → retry, retry, ERROR (never a 4th send)
+      assert.deepEqual([1, 2, 3].map((n) => failureOutcome(n)), ['retry', 'retry', 'error']);
     });
 
     test('telemetry upstream rows: count, down on last failure / failover / 30 s silence', () => {
       const now = 1_000_000;
-      const counts = new Map([['mock-ai-0:8101', 12], ['mock-ai-1:8201', 9]]);
+      const counts = new Map([['mock-ai-0:8001', 12], ['mock-ai-1:8002', 9]]);
       let rows = computeUpstreamRows(
         [
-          { upstream: 'mock-ai-1:8201', ok: true, error: null, at: now - 5000 },
-          { upstream: 'mock-ai-0:8101', ok: true, error: null, at: now - 4000 },
+          { upstream: 'mock-ai-1:8002', ok: true, error: null, at: now - 5000 },
+          { upstream: 'mock-ai-0:8001', ok: true, error: null, at: now - 4000 },
         ],
         counts,
         now,
       );
-      assert.deepEqual(rows.map((r) => [r.upstream, r.state, r.count]), [['mock-ai-0:8101', 'up', 12], ['mock-ai-1:8201', 'up', 9]]);
+      assert.deepEqual(rows.map((r) => [r.upstream, r.state, r.count]), [['mock-ai-0:8001', 'up', 12], ['mock-ai-1:8002', 'up', 9]]);
       rows = computeUpstreamRows(
         [
-          { upstream: 'mock-ai-1:8201', ok: true, error: null, at: now - 9000 },
-          { upstream: 'mock-ai-0:8101', ok: true, error: 'failover_from=mock-ai-1:8201', at: now - 1000 },
+          { upstream: 'mock-ai-1:8002', ok: true, error: null, at: now - 9000 },
+          { upstream: 'mock-ai-0:8001', ok: true, error: 'failover_from=mock-ai-1:8002', at: now - 1000 },
         ],
         counts,
         now,
       );
-      assert.equal(rows.find((r) => r.upstream === 'mock-ai-1:8201')!.state, 'down');
-      assert.equal(rows.find((r) => r.upstream === 'mock-ai-0:8101')!.state, 'up');
+      assert.equal(rows.find((r) => r.upstream === 'mock-ai-1:8002')!.state, 'down');
+      assert.equal(rows.find((r) => r.upstream === 'mock-ai-0:8001')!.state, 'up');
       rows = computeUpstreamRows(
         [
-          { upstream: 'mock-ai-1:8201', ok: true, error: null, at: now - 40_000 },
-          { upstream: 'mock-ai-0:8101', ok: true, error: null, at: now - 1000 },
+          { upstream: 'mock-ai-1:8002', ok: true, error: null, at: now - 40_000 },
+          { upstream: 'mock-ai-0:8001', ok: true, error: null, at: now - 1000 },
         ],
         counts,
         now,
       );
-      assert.equal(rows.find((r) => r.upstream === 'mock-ai-1:8201')!.state, 'down');
-      rows = computeUpstreamRows([{ upstream: 'mock-ai-0:8101', ok: false, error: 'HTTP 500', at: now }], counts, now);
-      assert.equal(rows.find((r) => r.upstream === 'mock-ai-0:8101')!.state, 'down');
+      assert.equal(rows.find((r) => r.upstream === 'mock-ai-1:8002')!.state, 'down');
+      rows = computeUpstreamRows([{ upstream: 'mock-ai-0:8001', ok: false, error: 'HTTP 500', at: now }], counts, now);
+      assert.equal(rows.find((r) => r.upstream === 'mock-ai-0:8001')!.state, 'down');
       // both idle for > 30 s (no traffic) → neither is marked down
       rows = computeUpstreamRows([], counts, now);
       assert.deepEqual(rows.map((r) => r.state), ['up', 'up']);

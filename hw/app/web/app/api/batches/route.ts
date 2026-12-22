@@ -1,43 +1,41 @@
 /**
- * POST /api/batches — submit one batch of images (FR-02 · FR-03 · FR-04).
+ * POST /api/batches — submit one batch of customer messages (FR-02 · FR-03 · FR-04).
  * GET  /api/batches — recent batches visible to the caller (staff: own unit only).
+ *
+ * Body: JSON `{"text": "<whole textbox>", "urgent": bool, "label"?: string}`
+ *       or form-data / urlencoded with fields `text`, `urgent`, `label`.
+ * One line = one message (split with `splitText`: `\n` or `\r\n`, one final line break ignored).
  *
  * Order of checks (whole batch is rejected, nothing is stored):
  *   G12  not logged in → 401 · not staff → 403
- *   G1   1–30 files                     → 400
- *   G3   urgent && n > 5                → 400
- *   G2   JPEG/PNG (extension + magic bytes) and size ≤ 5,242,880 bytes → 400
+ *   G1   1–30 lines                                   → 400
+ *   G3   urgent && n > 5                              → 400
+ *   G2   every line 1 ≤ L ≤ 500 (error names the line) → 400
  *   G6   (normal batches) in ONE transaction, under pg_advisory_xact_lock:
- *        P = normal items in queued + dispatching; P + n > cap → 429 + Retry-After
+ *        P = normal items in queued + dispatching; P + n > cap → 429 + Retry-After (message in minutes)
  *        else INSERT batch + items in the same transaction.
  *
- * Storage contract (schema has no image column):
- *   image bytes → `${UPLOAD_DIR}/<items.id>` (no extension; original name in items.filename).
- *   Files are written before COMMIT, so the dispatcher never sees a row without its file;
- *   on any failure the transaction is rolled back and the written files are removed.
- *   items.seq is NOT NULL: INSERT uses a unique negative placeholder; the dispatcher assigns seq_counter+1 on first pick.
+ * Storage: items.text = the line as typed (mock prefix kept, the mock reads it) ·
+ *   items.filename = position in the batch starting at "1" (data-item) ·
+ *   items.seq is NOT NULL: INSERT uses a unique negative placeholder; the dispatcher assigns
+ *   seq_counter + 1 on the first pick.
  *
  * All limits/messages come from lib/rules.ts; permissions from lib/access.ts.
  */
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { NextRequest } from 'next/server';
 import { getRequestUser } from '@/lib/auth';
 import { decide, denyResponse, unitCondition } from '@/lib/access';
-import { BATCH_MAX, MAX_FILE_BYTES, checkBatch, checkQueue, type BatchFile } from '@/lib/rules';
+import { checkBatch, checkQueue, splitText } from '@/lib/rules';
 import { query, tx } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 /** Same key in every process → only one normal batch at a time can count P and insert (G6). */
-const G6_LOCK_KEY = 0x5347_0006; // "SG" + 6
+const G6_LOCK_KEY = 0x564f_0006; // "VO" + 6
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), 'data', 'uploads');
-
-/** Hard stop for absurd bodies before parsing (30 × 5 MB + multipart overhead). */
-const MAX_BODY_BYTES = BATCH_MAX * MAX_FILE_BYTES + 2 * 1024 * 1024;
-const MAX_FILENAME_LEN = 200;
+/** Hard stop for absurd bodies (30 lines × 500 code points is far below this even JSON-escaped). */
+const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_LABEL_LEN = 200;
 
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
@@ -46,33 +44,56 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}): 
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } });
 }
 
-function reject(status: 400 | 413 | 415, error: string, message: string, file?: string): Response {
-  return json(file ? { error, message, file } : { error, message }, status);
+function reject(status: 400 | 413 | 415, error: string, message: string, line?: number): Response {
+  return json(line ? { error, message, line } : { error, message }, status);
 }
 
-function truthy(v: FormDataEntryValue | null): boolean {
+function truthy(v: unknown): boolean {
+  if (v === true || v === 1) return true;
   return typeof v === 'string' && ['1', 'true', 'on', 'yes'].includes(v.trim().toLowerCase());
 }
 
-/** Keep only the base name (browsers may send paths) and strip control characters. */
-function cleanName(name: string): string {
-  const base = name.split(/[\\/]/).pop() ?? '';
-  // eslint-disable-next-line no-control-regex
-  const s = base.replace(/[\u0000-\u001f\u007f]/g, '').trim();
-  return Array.from(s).slice(0, MAX_FILENAME_LEN).join('');
+function cleanLabel(v: unknown): string | null {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  return Array.from(v.trim()).slice(0, MAX_LABEL_LEN).join('');
 }
 
-function isFile(v: FormDataEntryValue): v is File {
-  return typeof v === 'object' && v !== null && typeof (v as File).arrayBuffer === 'function';
+interface Submission {
+  text: unknown;
+  urgent: unknown;
+  label: unknown;
 }
 
-interface Upload {
-  name: string;
-  bytes: Uint8Array;
+/** Read `{text, urgent, label}` from JSON, multipart form-data or urlencoded bodies. */
+async function readBody(req: NextRequest): Promise<Submission | Response> {
+  const ctype = (req.headers.get('content-type') ?? '').toLowerCase();
+  if (ctype.startsWith('application/json') || ctype.endsWith('+json')) {
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return reject(400, 'BAD_JSON', 'อ่าน JSON ที่ส่งมาไม่ได้');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return reject(400, 'BAD_JSON', 'ต้องส่ง {"text": "...", "urgent": true|false}');
+    }
+    const o = body as Record<string, unknown>;
+    return { text: o.text, urgent: o.urgent, label: o.label };
+  }
+  if (ctype.startsWith('multipart/form-data') || ctype.startsWith('application/x-www-form-urlencoded')) {
+    let form: FormData;
+    try {
+      form = await req.formData();
+    } catch {
+      return reject(400, 'BAD_FORM', 'อ่านข้อมูลที่ส่งมาไม่ได้');
+    }
+    return { text: form.get('text'), urgent: form.get('urgent'), label: form.get('label') };
+  }
+  return reject(415, 'BAD_CONTENT_TYPE', 'ต้องส่งแบบ application/json หรือ form-data ช่อง text');
 }
 
 type TxResult =
-  | { ok: true; batchId: number; items: { id: number; seq: number; filename: string }[] }
+  | { ok: true; batchId: number; items: { id: number; item: number }[] }
   | { ok: false; retryAfter: number; message: string; pending: number };
 
 export async function POST(req: NextRequest): Promise<Response> {
@@ -85,51 +106,32 @@ export async function POST(req: NextRequest): Promise<Response> {
   // ---- parse -------------------------------------------------------------
   const declared = Number(req.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-    return reject(413, 'BODY_TOO_LARGE', `ส่งได้ไม่เกิน ${BATCH_MAX} ภาพ ภาพละไม่เกิน 5 MB`);
+    return reject(413, 'BODY_TOO_LARGE', 'ข้อมูลที่ส่งมาใหญ่เกินไป ส่งได้ไม่เกิน 30 ข้อความ ข้อความละไม่เกิน 500 ตัวอักษร');
   }
-  const ctype = req.headers.get('content-type') ?? '';
-  if (!/^multipart\/form-data/i.test(ctype)) {
-    return reject(415, 'BAD_CONTENT_TYPE', 'ต้องส่งแบบ multipart/form-data');
+  const body = await readBody(req);
+  if (body instanceof Response) return body;
+
+  if (body.text !== undefined && body.text !== null && typeof body.text !== 'string') {
+    return reject(400, 'BAD_TEXT', 'ช่อง text ต้องเป็นข้อความ');
   }
-  let form: FormData;
-  try {
-    form = await req.formData();
-  } catch {
-    return reject(400, 'BAD_FORM', 'อ่านข้อมูลที่ส่งมาไม่ได้');
+  const text = typeof body.text === 'string' ? body.text : '';
+  const urgent = truthy(body.urgent);
+  const label = cleanLabel(body.label);
+
+  // ---- G1 → G3 → G2 (rules.ts; G2 errors carry the 1-based line number) ----
+  const lines = splitText(text);
+  const chk = checkBatch(lines, urgent);
+  if (!chk.ok) return reject(chk.status, chk.code, chk.message, chk.line);
+  // PostgreSQL TEXT cannot hold NUL — reject instead of failing at INSERT.
+  const nul = chk.lines.findIndex((l) => l.includes('\u0000'));
+  if (nul >= 0) {
+    return reject(400, 'BAD_TEXT', `บรรทัดที่ ${nul + 1} มีอักขระที่ใช้ไม่ได้ ทั้งชุดไม่ถูกบันทึก`, nul + 1);
   }
-
-  const urgent = truthy(form.get('urgent'));
-  const labelRaw = form.get('label');
-  const label =
-    typeof labelRaw === 'string' && labelRaw.trim() ? Array.from(labelRaw.trim()).slice(0, MAX_LABEL_LEN).join('') : null;
-
-  // Every File entry counts, whatever the field name (files, files[], file …).
-  const files: File[] = [];
-  for (const [, v] of form.entries()) if (isFile(v)) files.push(v);
-
-  // ---- G1 + G3 + G2 (count first so a 31-file batch is not read into memory) ----
-  const meta: BatchFile[] = files.map((f) => ({ name: cleanName(f.name), size: f.size }));
-  const pre = checkBatch(meta, urgent);
-  if (!pre.ok) return reject(pre.status, pre.code, pre.message, pre.file);
-
-  const uploads: Upload[] = [];
-  for (let i = 0; i < files.length; i++) {
-    const bytes = new Uint8Array(await files[i].arrayBuffer());
-    uploads.push({ name: meta[i].name, bytes });
-  }
-  // Magic bytes + real byte length (do not trust File.size alone).
-  const full = checkBatch(
-    uploads.map((u) => ({ name: u.name, size: u.bytes.byteLength, head: u.bytes.subarray(0, 16) })),
-    urgent,
-  );
-  if (!full.ok) return reject(full.status, full.code, full.message, full.file);
 
   // ---- G6 + insert, atomically ----------------------------------------------
-  const n = uploads.length;
-  const written: string[] = [];
+  const n = chk.lines.length;
   let result: TxResult;
   try {
-    await mkdir(UPLOAD_DIR, { recursive: true });
     result = await tx<TxResult>(async (c) => {
       if (!urgent) {
         await c.query('SELECT pg_advisory_xact_lock($1)', [G6_LOCK_KEY]);
@@ -147,27 +149,22 @@ export async function POST(req: NextRequest): Promise<Response> {
         [user!.id, label],
       );
       const batchId = Number(b.rows[0].id);
-      const items: { id: number; seq: number; filename: string }[] = [];
-      for (const u of uploads) {
+      const items: { id: number; item: number }[] = [];
+      for (let i = 0; i < n; i++) {
         // seq จริงออกตอน dispatcher หยิบครั้งแรก (DESIGN §6) — ตอนนี้ใช้ค่าติดลบที่ไม่ซ้ำเป็นตัวแทน
         const seq = -Number((await c.query<{ v: string }>("SELECT nextval('items_id_seq')::text AS v")).rows[0].v);
         const r = await c.query<{ id: string }>(
-          `INSERT INTO items (batch_id, user_id, seq, state, urgent, filename)
-           VALUES ($1, $2, $3, 'queued', $4, $5) RETURNING id`,
-          [batchId, user!.id, seq, urgent, u.name],
+          `INSERT INTO items (batch_id, user_id, seq, state, urgent, filename, text)
+           VALUES ($1, $2, $3, 'queued', $4, $5, $6) RETURNING id`,
+          [batchId, user!.id, seq, urgent, String(i + 1), chk.lines[i]],
         );
-        const id = Number(r.rows[0].id);
-        const file = path.join(UPLOAD_DIR, String(id));
-        written.push(file);
-        await writeFile(file, u.bytes);
-        items.push({ id, seq, filename: u.name });
+        items.push({ id: Number(r.rows[0].id), item: i + 1 });
       }
       return { ok: true, batchId, items };
     });
   } catch (e) {
-    await Promise.all(written.map((f) => unlink(f).catch(() => {})));
     console.error('[api/batches] insert failed', e);
-    return json({ error: 'INTERNAL', message: 'บันทึกชุดงานไม่สำเร็จ กรุณาลองใหม่' }, 500);
+    return json({ error: 'INTERNAL', message: 'บันทึกชุดข้อความไม่สำเร็จ กรุณาลองใหม่' }, 500);
   }
 
   if (!result.ok) {

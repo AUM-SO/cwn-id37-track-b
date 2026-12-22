@@ -1,5 +1,5 @@
 /**
- * Daily report per unit — G9 (ok rate), G10 (red), G11 (CSV).
+ * Daily report per unit — G9 (ok rate), G10 (red below 60.0), G11 (CSV).
  *
  * Counts use the status after reviewer overrides (items.status). Items still waiting for a
  * result are not counted. The day is the Asia/Bangkok calendar day of `received_at`.
@@ -16,7 +16,7 @@ export interface ReportLine {
   alert: number;
   invalid: number;
   error: number;
-  /** "88.9" · "90.0" · "NA" */
+  /** "66.7" · "60.0" · "NA" */
   okRate: string;
   /** G10 → data-alert="red" | "none" */
   red: boolean;
@@ -119,5 +119,5 @@ export function toCsv(lines: readonly ReportLine[]): string {
 }
 
 export function csvFilename(date: string): string {
-  return `sitegate-report-${date}.csv`;
+  return `voc-report-${date}.csv`;
 }

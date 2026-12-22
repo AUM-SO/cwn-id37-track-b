@@ -1,26 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="SiteGate logo">
-  <!-- พื้นหลังสี่เหลี่ยมจัตุรัส -->
-  <rect x="0" y="0" width="128" height="128" rx="16" fill="#3A3F44"/>
-  <!-- เสาประตูซ้ายและขวา (เทาเข้ม) -->
-  <rect x="22" y="46" width="12" height="62" fill="#1F2326"/>
-  <rect x="94" y="46" width="12" height="62" fill="#1F2326"/>
-  <!-- คานบนประตู -->
-  <rect x="22" y="40" width="84" height="10" fill="#1F2326"/>
-  <!-- ลายแถบเตือนสีเหลืองบนคาน -->
-  <rect x="34" y="42" width="6" height="6" fill="#FFC107"/>
-  <rect x="50" y="42" width="6" height="6" fill="#FFC107"/>
-  <rect x="66" y="42" width="6" height="6" fill="#FFC107"/>
-  <rect x="82" y="42" width="6" height="6" fill="#FFC107"/>
-  <!-- หมวกนิรภัยสีเหลือง -->
-  <path d="M40 40 A24 24 0 0 1 88 40 Z" fill="#FFC107"/>
-  <rect x="36" y="38" width="56" height="6" rx="3" fill="#FFB300"/>
-  <!-- ขอบหมวกและเส้นกลาง -->
-  <rect x="62" y="20" width="4" height="18" fill="#FFB300"/>
-  <!-- ชั้นล่างสีเหลืองเป็นพื้นประตู/ฐาน -->
-  <rect x="34" y="60" width="60" height="4" fill="#FFC107"/>
-  <rect x="34" y="72" width="60" height="4" fill="#FFC107"/>
-  <rect x="34" y="84" width="60" height="4" fill="#FFC107"/>
-  <rect x="34" y="96" width="60" height="4" fill="#FFC107"/>
-  <!-- ฐานพื้นล่าง -->
-  <rect x="14" y="108" width="100" height="6" fill="#1F2326"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="VoiceOfCustomer logo">
+  <!-- กล่องข้อความ 3 กล่อง แบบ flat: เขียว เหลือง แดง -->
+  <rect x="16" y="16" width="96" height="28" rx="8" fill="#2E9E4F"/>
+  <rect x="16" y="50" width="96" height="28" rx="8" fill="#F2B705"/>
+  <rect x="16" y="84" width="96" height="28" rx="8" fill="#D64541"/>
 </svg>

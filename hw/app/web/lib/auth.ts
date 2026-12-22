@@ -57,7 +57,7 @@ export function verifyPassword(password: string, stored: string | null | undefin
   const parts = typeof stored === 'string' ? stored.split('$') : [];
   if (parts.length !== 6 || parts[0] !== 'scrypt') {
     // Burn similar time so unknown users and wrong passwords look alike.
-    scryptSync(password, 'sitegate-dummy-salt', SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
+    scryptSync(password, 'voc-dummy-salt', SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
     return false;
   }
   const [, n, r, p, saltB64, hashB64] = parts;

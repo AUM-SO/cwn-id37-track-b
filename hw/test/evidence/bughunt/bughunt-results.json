@@ -1,0 +1,3164 @@
+{
+  "config": {
+    "argv": [
+      "/usr/bin/node",
+      "/workspace/id37b/e2e/node_modules/.bin/playwright",
+      "test"
+    ],
+    "configFile": "/workspace/id37b/e2e/playwright.config.js",
+    "rootDir": "/workspace/id37b/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/workspace/id37b/e2e/test-output",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/workspace/id37b/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/workspace/id37b/e2e/test-output",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/workspace/id37b/e2e",
+        "snapshotDir": "/workspace/id37b/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "baseURL": "http://127.0.0.1:3430",
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "video": {
+            "mode": "on",
+            "size": {
+              "width": 960,
+              "height": 600
+            }
+          },
+          "trace": "off"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.0-alpha-1790635538000",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "voc.spec.js",
+      "file": "voc.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-R1-1 [[neg:79]] ส่งช้า → WARN",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1767,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:56:49.186Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R1-1-neg-79-ส่งช้า-→-WARN/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-cf649aed4685487514a6",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R1-2 [[neg:80]] ส่งช้า → ALERT",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1480,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ALERT\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ALERT\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n    at /workspace/id37b/e2e/voc.spec.js:41:24",
+                    "location": {
+                      "file": "/workspace/id37b/e2e/voc.spec.js",
+                      "column": 24,
+                      "line": 41
+                    },
+                    "snippet": "  39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {\n  40 |     const row = await rowFor(page, text);\n> 41 |     expect(row.status).toBe(want);\n     |                        ^\n  42 |     expect(row.item).toBe('1');\n  43 |   });\n  44 | }"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/workspace/id37b/e2e/voc.spec.js",
+                        "column": 24,
+                        "line": 41
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ALERT\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n\n  39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {\n  40 |     const row = await rowFor(page, text);\n> 41 |     expect(row.status).toBe(want);\n     |                        ^\n  42 |     expect(row.item).toBe('1');\n  43 |   });\n  44 | }\n    at /workspace/id37b/e2e/voc.spec.js:41:24"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:56:51.536Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R1-2-neg-80-ส่งช้า-→-ALERT/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R1-2-neg-80-ส่งช้า-→-ALERT/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/workspace/id37b/e2e/voc.spec.js",
+                    "column": 24,
+                    "line": 41
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-8093de8a750424296099",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R1-3 [[neg:81]] ส่งช้า → ALERT",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1579,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:56:53.412Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R1-3-neg-81-ส่งช้า-→-ALERT/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-6961ff8f9be243a85c66",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R2-1 [[q:10]] มีสีดำไหม → WARN",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1411,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:56:55.067Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R2-1-q-10-มีสีดำไหม-→-WARN/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-67858c74eece3a8e2db0",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R2-2 [[q:99]] มีสีดำไหม → WARN",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1393,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:56:56.489Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R2-2-q-99-มีสีดำไหม-→-WARN/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-e8b91e7d8b15e4c1307a",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R3-1 [[pos:49]] ใช้ได้ → WARN",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1436,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:56:57.891Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-1-pos-49-ใช้ได้-→-WARN/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-4caebf29989ae73bfe65",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R3-2 [[pos:50]] ใช้ได้ → OK",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1486,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"OK\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"OK\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n    at /workspace/id37b/e2e/voc.spec.js:41:24",
+                    "location": {
+                      "file": "/workspace/id37b/e2e/voc.spec.js",
+                      "column": 24,
+                      "line": 41
+                    },
+                    "snippet": "  39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {\n  40 |     const row = await rowFor(page, text);\n> 41 |     expect(row.status).toBe(want);\n     |                        ^\n  42 |     expect(row.item).toBe('1');\n  43 |   });\n  44 | }"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/workspace/id37b/e2e/voc.spec.js",
+                        "column": 24,
+                        "line": 41
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"OK\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n\n  39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {\n  40 |     const row = await rowFor(page, text);\n> 41 |     expect(row.status).toBe(want);\n     |                        ^\n  42 |     expect(row.item).toBe('1');\n  43 |   });\n  44 | }\n    at /workspace/id37b/e2e/voc.spec.js:41:24"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:56:59.338Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-2-pos-50-ใช้ได้-→-OK/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-2-pos-50-ใช้ได้-→-OK/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/workspace/id37b/e2e/voc.spec.js",
+                    "column": 24,
+                    "line": 41
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-3d47efc06751f77ac286",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R3-3 [[pos:51]] ใช้ได้ → OK",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1509,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:01.251Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-3-pos-51-ใช้ได้-→-OK/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-5e9edb75c0174b11684e",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R3-4 [[neu:49]] ใช้ได้ → WARN",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1421,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:02.840Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-4-neu-49-ใช้ได้-→-WARN/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-443dfc8dcfcea97b17b8",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R3-5 [[neu:50]] ใช้ได้ → OK",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1413,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"OK\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"OK\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n    at /workspace/id37b/e2e/voc.spec.js:41:24",
+                    "location": {
+                      "file": "/workspace/id37b/e2e/voc.spec.js",
+                      "column": 24,
+                      "line": 41
+                    },
+                    "snippet": "  39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {\n  40 |     const row = await rowFor(page, text);\n> 41 |     expect(row.status).toBe(want);\n     |                        ^\n  42 |     expect(row.item).toBe('1');\n  43 |   });\n  44 | }"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/workspace/id37b/e2e/voc.spec.js",
+                        "column": 24,
+                        "line": 41
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"OK\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n\n  39 |   test(`${id} ${text} → ${want}`, async ({ page }) => {\n  40 |     const row = await rowFor(page, text);\n> 41 |     expect(row.status).toBe(want);\n     |                        ^\n  42 |     expect(row.item).toBe('1');\n  43 |   });\n  44 | }\n    at /workspace/id37b/e2e/voc.spec.js:41:24"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:04.275Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-5-neu-50-ใช้ได้-→-OK/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-5-neu-50-ใช้ได้-→-OK/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/workspace/id37b/e2e/voc.spec.js",
+                    "column": 24,
+                    "line": 41
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-470e0fdbbcb217b76d10",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R3-6 [[neu:51]] ใช้ได้ → OK",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1526,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:06.064Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R3-6-neu-51-ใช้ได้-→-OK/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-c80c669adf9d24f3c1bf",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R4-1 ดี → INVALID",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1500,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:07.662Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R4-1-ดี-→-INVALID/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-4eabce6a960ecfb01d91",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R4-2 ดีๆ → OK",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1488,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:09.176Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R4-2-ดีๆ-→-OK/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-24775b545fcfc5a0a367",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R4-3 ดีนะ → OK",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1500,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:10.676Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R4-3-ดีนะ-→-OK/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-7d5e32a31e1b92e13e99",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-R4-4 [[xx:90]] ส่งช้า → INVALID",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1577,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:12.188Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-R4-4-xx-90-ส่งช้า-→-INVALID/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-293566f41e957857639b",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-PRI-1 [[neg:95]] แย → INVALID",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1579,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:13.781Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-PRI-1-neg-95-แย-→-INVALID/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-de73e78a5b2c087b1d26",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-MOCK-1 สินค้าถึงแล้ว → OK",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1504,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:15.375Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-MOCK-1-สินค้าถึงแล้ว-→-OK/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-2de5cd6f74c3e389077f",
+          "file": "voc.spec.js",
+          "line": 39,
+          "column": 3
+        },
+        {
+          "title": "TC-AUTH-1 ล็อกอินครบ 4 บัญชี",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 959,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:16.890Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-AUTH-1-ล็อกอินครบ-4-บัญชี/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-6c5e5b3385ad879cf7a3",
+          "file": "voc.spec.js",
+          "line": 47,
+          "column": 1
+        },
+        {
+          "title": "TC-AUTH-2 รหัสผิดเข้าไม่ได้",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 431,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:17.861Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-AUTH-2-รหัสผิดเข้าไม่ได้/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-bfadd16ffa6965eda191",
+          "file": "voc.spec.js",
+          "line": 55,
+          "column": 1
+        },
+        {
+          "title": "TC-HEALTH-1 /api/health",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 316,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:18.304Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-HEALTH-1-api-health/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-3ec6d00cdb2bf46272b7",
+          "file": "voc.spec.js",
+          "line": 61,
+          "column": 1
+        },
+        {
+          "title": "TC-G1-1 ชุดปกติ 29 ข้อความ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2415,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:18.632Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G1-1-ชุดปกติ-29-ข้อความ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-2ec425137f24fd14c248",
+          "file": "voc.spec.js",
+          "line": 70,
+          "column": 3
+        },
+        {
+          "title": "TC-G1-2 ชุดปกติ 30 ข้อความ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2347,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:21.921Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G1-2-ชุดปกติ-30-ข้อความ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-25d2c113ee70f4676ab4",
+          "file": "voc.spec.js",
+          "line": 70,
+          "column": 3
+        },
+        {
+          "title": "TC-G1-3 ชุดปกติ 31 ข้อความ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 591,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:24.277Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G1-3-ชุดปกติ-31-ข้อความ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-12e7cd19b44d76c077ef",
+          "file": "voc.spec.js",
+          "line": 70,
+          "column": 3
+        },
+        {
+          "title": "TC-G1-4 กล่องข้อความว่าง → ปฏิเสธ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 627,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:24.878Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G1-4-กล่องข้อความว่าง-→-ปฏิเสธ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-bb0488b4c7b55a731096",
+          "file": "voc.spec.js",
+          "line": 86,
+          "column": 1
+        },
+        {
+          "title": "TC-G2-1 499 ตัวอักษร → รับ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1477,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:25.515Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G2-1-499-ตัวอักษร-→-รับ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-a9a79b179cdcc65b80f4",
+          "file": "voc.spec.js",
+          "line": 101,
+          "column": 3
+        },
+        {
+          "title": "TC-G2-2 500 ตัวอักษร → รับ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1434,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:27.002Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G2-2-500-ตัวอักษร-→-รับ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-916bf7e5fc4a818a589f",
+          "file": "voc.spec.js",
+          "line": 101,
+          "column": 3
+        },
+        {
+          "title": "TC-G2-3 501 ตัวอักษรในชุด → ปฏิเสธทั้งชุด",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 613,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:28.446Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G2-3-501-ตัวอักษรในชุด-→-ปฏิเสธทั้งชุด/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-35d3d3498b620d174b3f",
+          "file": "voc.spec.js",
+          "line": 101,
+          "column": 3
+        },
+        {
+          "title": "TC-G2-4 บรรทัดว่างแทรก → ปฏิเสธทั้งชุด",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 619,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:29.069Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G2-4-บรรทัดว่างแทรก-→-ปฏิเสธทั้งชุด/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-0edbca3452ab59ce598a",
+          "file": "voc.spec.js",
+          "line": 101,
+          "column": 3
+        },
+        {
+          "title": "TC-G2-5 ส่วนนำไม่นับในเพดาน 500 → รับ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1579,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:29.700Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G2-5-ส่วนนำไม่นับในเพดาน-500-→-รับ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-84b74ba9b479ab12d8bb",
+          "file": "voc.spec.js",
+          "line": 101,
+          "column": 3
+        },
+        {
+          "title": "TC-G3-1 ชุดด่วน 4 ข้อความ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1456,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:31.293Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G3-1-ชุดด่วน-4-ข้อความ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-4b8c91e38e0b88ff776a",
+          "file": "voc.spec.js",
+          "line": 112,
+          "column": 3
+        },
+        {
+          "title": "TC-G3-2 ชุดด่วน 5 ข้อความ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1474,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:32.759Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G3-2-ชุดด่วน-5-ข้อความ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-d9650e05d1dd9eecf4e5",
+          "file": "voc.spec.js",
+          "line": 112,
+          "column": 3
+        },
+        {
+          "title": "TC-G3-3 ชุดด่วน 6 ข้อความ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 620,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:34.243Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G3-3-ชุดด่วน-6-ข้อความ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-84dd3fcfdc266b8f43b1",
+          "file": "voc.spec.js",
+          "line": 112,
+          "column": 3
+        },
+        {
+          "title": "TC-G4-1 ลำดับด่วน 4 : 1 ด้วย data-seq",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1979,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:34.876Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G4-1-ลำดับด่วน-4-1-ด้วย-data-seq/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-e6c957e63d231113548e",
+          "file": "voc.spec.js",
+          "line": 129,
+          "column": 1
+        },
+        {
+          "title": "TC-G5-1 fail2 → OK หลังลอง 3 ครั้ง",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2200,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:36.866Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G5-1-fail2-→-OK-หลังลอง-3-ครั้ง/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-8ab61a33068428cf54de",
+          "file": "voc.spec.js",
+          "line": 148,
+          "column": 1
+        },
+        {
+          "title": "TC-G5-2 poison → ERROR · รายการอื่นในชุดได้ผล",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1481,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:39.075Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G5-2-poison-→-ERROR-·-รายการอื่นในชุดได้ผล/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-7051de7ac247a899ec39",
+          "file": "voc.spec.js",
+          "line": 151,
+          "column": 1
+        },
+        {
+          "title": "TC-G6-1 ค้าง 170 แล้วส่ง 29 (P+n = 199)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 917,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:40.567Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-1-ค้าง-170-แล้วส่ง-29-P-n-199-/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-6e0a186ff688421a53e5",
+          "file": "voc.spec.js",
+          "line": 167,
+          "column": 3
+        },
+        {
+          "title": "TC-G6-2 ค้าง 170 แล้วส่ง 30 (P+n = 200)",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 724,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m\n    at /workspace/id37b/e2e/voc.spec.js:171:32",
+                    "location": {
+                      "file": "/workspace/id37b/e2e/voc.spec.js",
+                      "column": 32,
+                      "line": 171
+                    },
+                    "snippet": "  169 |     await fill170(page, request, pre - 170);\n  170 |     const r = await submitUi(page, many('ชุดชนเพดาน', n));\n> 171 |     if (ok) expect(r.status()).toBe(201);\n      |                                ^\n  172 |     else {\n  173 |       expect(r.status()).toBe(429);\n  174 |       expect(r.headers()['retry-after']).toBe('60');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/workspace/id37b/e2e/voc.spec.js",
+                        "column": 32,
+                        "line": 171
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m\n\n  169 |     await fill170(page, request, pre - 170);\n  170 |     const r = await submitUi(page, many('ชุดชนเพดาน', n));\n> 171 |     if (ok) expect(r.status()).toBe(201);\n      |                                ^\n  172 |     else {\n  173 |       expect(r.status()).toBe(429);\n  174 |       expect(r.headers()['retry-after']).toBe('60');\n    at /workspace/id37b/e2e/voc.spec.js:171:32"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:41.494Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-2-ค้าง-170-แล้วส่ง-30-P-n-200-/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-2-ค้าง-170-แล้วส่ง-30-P-n-200-/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/workspace/id37b/e2e/voc.spec.js",
+                    "column": 32,
+                    "line": 171
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-76f994ac51590aadbcca",
+          "file": "voc.spec.js",
+          "line": 167,
+          "column": 3
+        },
+        {
+          "title": "TC-G6-3 ค้าง 171 แล้วส่ง 30 (P+n = 201)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 821,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:42.686Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-3-ค้าง-171-แล้วส่ง-30-P-n-201-/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-67b0af97c335e45b743d",
+          "file": "voc.spec.js",
+          "line": 167,
+          "column": 3
+        },
+        {
+          "title": "TC-G6-4 คิวปกติเต็ม 200 ชุดด่วนยังรับ",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 785,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m\n    at /workspace/id37b/e2e/voc.spec.js:183:66",
+                    "location": {
+                      "file": "/workspace/id37b/e2e/voc.spec.js",
+                      "column": 66,
+                      "line": 183
+                    },
+                    "snippet": "  181 |   await loginOk(page, 'staff1');\n  182 |   await fill170(page, request);\n> 183 |   expect((await submitApi(page, many('ชุดชนเพดาน', 30))).status).toBe(201);\n      |                                                                  ^\n  184 |   const r = await submitUi(page, ['ด่วนมาก'], { urgent: true });\n  185 |   expect(r.status()).toBe(201);\n  186 |   await pause(request, false);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/workspace/id37b/e2e/voc.spec.js",
+                        "column": 66,
+                        "line": 183
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m\n\n  181 |   await loginOk(page, 'staff1');\n  182 |   await fill170(page, request);\n> 183 |   expect((await submitApi(page, many('ชุดชนเพดาน', 30))).status).toBe(201);\n      |                                                                  ^\n  184 |   const r = await submitUi(page, ['ด่วนมาก'], { urgent: true });\n  185 |   expect(r.status()).toBe(201);\n  186 |   await pause(request, false);\n    at /workspace/id37b/e2e/voc.spec.js:183:66"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:43.588Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-4-คิวปกติเต็ม-200-ชุดด่วนยังรับ/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-4-คิวปกติเต็ม-200-ชุดด่วนยังรับ/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/workspace/id37b/e2e/voc.spec.js",
+                    "column": 66,
+                    "line": 183
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-d18793fd44e418c8e017",
+          "file": "voc.spec.js",
+          "line": 180,
+          "column": 1
+        },
+        {
+          "title": "TC-G6-5 ค้างปกติ 170 + ด่วน 5 แล้วส่งปกติ 30 → รับ (ด่วนไม่ถูกนับใน P)",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 951,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m\n    at /workspace/id37b/e2e/voc.spec.js:195:64",
+                    "location": {
+                      "file": "/workspace/id37b/e2e/voc.spec.js",
+                      "column": 64,
+                      "line": 195
+                    },
+                    "snippet": "  193 |   expect((await submitApi(page, many('ด่วน', 5), { urgent: true })).status).toBe(201);\n  194 |   // เว็บที่นับด่วนใน P จะได้ 170 + 5 + 30 = 205 → 429\n> 195 |   expect((await submitUi(page, many('ชุดปกติ', 30))).status()).toBe(201);\n      |                                                                ^\n  196 |   await pause(request, false);\n  197 | });\n  198 | test('TC-G6-6 ค้างปกติ 180 แล้วส่ง 29 (209) → 429 · Retry-After 120', async ({ page, request }) => {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/workspace/id37b/e2e/voc.spec.js",
+                        "column": 64,
+                        "line": 195
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m201\u001b[39m\nReceived: \u001b[31m429\u001b[39m\n\n  193 |   expect((await submitApi(page, many('ด่วน', 5), { urgent: true })).status).toBe(201);\n  194 |   // เว็บที่นับด่วนใน P จะได้ 170 + 5 + 30 = 205 → 429\n> 195 |   expect((await submitUi(page, many('ชุดปกติ', 30))).status()).toBe(201);\n      |                                                                ^\n  196 |   await pause(request, false);\n  197 | });\n  198 | test('TC-G6-6 ค้างปกติ 180 แล้วส่ง 29 (209) → 429 · Retry-After 120', async ({ page, request }) => {\n    at /workspace/id37b/e2e/voc.spec.js:195:64"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:44.915Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-5-ค้างปกติ-170-ด-12fac-30-→-รับ-ด่วนไม่ถูกนับใน-P-/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-5-ค้างปกติ-170-ด-12fac-30-→-รับ-ด่วนไม่ถูกนับใน-P-/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/workspace/id37b/e2e/voc.spec.js",
+                    "column": 64,
+                    "line": 195
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-445093b4c3d72454de26",
+          "file": "voc.spec.js",
+          "line": 189,
+          "column": 1
+        },
+        {
+          "title": "TC-G6-6 ค้างปกติ 180 แล้วส่ง 29 (209) → 429 · Retry-After 120",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 841,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:46.436Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G6-6-ค้างปกติ-180-แ-edf0d-209-→-429-·-Retry-After-120/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-da11d5451f47a0cebf52",
+          "file": "voc.spec.js",
+          "line": 198,
+          "column": 1
+        },
+        {
+          "title": "TC-G8-1 เหตุผล 9 ตัวอักษร → ปฏิเสธ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3656,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:47.359Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G8-1-เหตุผล-9-ตัวอักษร-→-ปฏิเสธ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-718f197b308ac28153c7",
+          "file": "voc.spec.js",
+          "line": 225,
+          "column": 1
+        },
+        {
+          "title": "TC-G8-2 เหตุผล 10 ตัวอักษร → รับ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3151,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:51.904Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G8-2-เหตุผล-10-ตัวอักษร-→-รับ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-a542911dbfb5d3cf881c",
+          "file": "voc.spec.js",
+          "line": 233,
+          "column": 3
+        },
+        {
+          "title": "TC-G8-3 เหตุผล 11 ตัวอักษร → รับ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2637,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:55.076Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G8-3-เหตุผล-11-ตัวอักษร-→-รับ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-18c18d6e97d8a9d7c1e6",
+          "file": "voc.spec.js",
+          "line": 233,
+          "column": 3
+        },
+        {
+          "title": "TC-G8-4 เหตุผลมีช่องว่างหัวท้าย (9 ตัวหลังตัด) → ปฏิเสธ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2483,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:57:57.726Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G8-4-เหตุผลมีช่องว่างหัวท้าย-9-ตัวหลังตัด-→-ปฏิเสธ/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-621dfe026fac79eb21c1",
+          "file": "voc.spec.js",
+          "line": 242,
+          "column": 1
+        },
+        {
+          "title": "TC-G8-5 เหตุผลภาษาไทย 9 และ 10 ตัว (สระและวรรณยุกต์นับ 1)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4103,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:00.219Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G8-5-เหตุผลภาษาไทย-9-และ-10-ตัว-สระและวรรณยุกต์นับ-1-/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-011e3765576272d79459",
+          "file": "voc.spec.js",
+          "line": 248,
+          "column": 1
+        },
+        {
+          "title": "TC-G9-1 OK 3 + ALERT 2 → 60.0 ไม่แดง",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1882,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:04.338Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G9-1-OK-3-ALERT-2-→-60-0-ไม่แดง/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-57c9a011bf3083966dd9",
+          "file": "voc.spec.js",
+          "line": 272,
+          "column": 1
+        },
+        {
+          "title": "TC-G9-2 OK 4 + ALERT 3 → 57.1 แดง · ไม่นับ INVALID",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2062,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:06.234Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G9-2-OK-4-ALERT-3-→-57-1-แดง-·-ไม่นับ-INVALID/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-ccb7af5921a8310c4f53",
+          "file": "voc.spec.js",
+          "line": 278,
+          "column": 1
+        },
+        {
+          "title": "TC-G9-3 INVALID อย่างเดียว → NA",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1767,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:08.308Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G9-3-INVALID-อย่างเดียว-→-NA/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-13f5a1e4f8724f87e7ab",
+          "file": "voc.spec.js",
+          "line": 284,
+          "column": 1
+        },
+        {
+          "title": "TC-G9-4 แก้ ALERT เป็น OK แล้วอัตราเปลี่ยน",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2537,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:10.087Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G9-4-แก้-ALERT-เป็น-OK-แล้วอัตราเปลี่ยน/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-2f877c92435dbc9cdfd2",
+          "file": "voc.spec.js",
+          "line": 290,
+          "column": 1
+        },
+        {
+          "title": "TC-G9-5 OK 1 + ALERT 15 = 6.25 → ปัดครึ่งขึ้นเป็น 6.3",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1655,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:12.634Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G9-5-OK-1-ALERT-15-6-25-→-ปัดครึ่งขึ้นเป็น-6-3/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-1653772ac79886f095ea",
+          "file": "voc.spec.js",
+          "line": 304,
+          "column": 1
+        },
+        {
+          "title": "TC-G9-6 ทุกสถานะ: OK 3 + WARN 1 + ALERT 1 + INVALID 1 + ERROR 1 → 60.0 ไม่นับ INVALID และ ERROR",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1623,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:14.301Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G9-6-ทุกสถานะ-OK-3--6fdc4--0-ไม่นับ-INVALID-และ-ERROR/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-7fed0ded6b3bcfc94ecd",
+          "file": "voc.spec.js",
+          "line": 319,
+          "column": 1
+        },
+        {
+          "title": "TC-G9-7 รายงานแยกหน่วยงาน: U1 60.0 ไม่แดง · U2 57.1 แดง · CSV 2 แถวตรงกัน",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1993,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:15.934Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G9-7-รายงานแยกหน่วย-85c2b--57-1-แดง-·-CSV-2-แถวตรงกัน/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-6dba15fc9c0a9369649a",
+          "file": "voc.spec.js",
+          "line": 325,
+          "column": 1
+        },
+        {
+          "title": "TC-G11-1 CSV ตรงกับ report-row",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2153,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:17.945Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G11-1-CSV-ตรงกับ-report-row/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-34308a2a1f2fa848ba9e",
+          "file": "voc.spec.js",
+          "line": 338,
+          "column": 1
+        },
+        {
+          "title": "TC-G12-1 staff2 ไม่เห็นรายการของ U1",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1110,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:20.113Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G12-1-staff2-ไม่เห็นรายการของ-U1/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-d36f0a78b728f5118390",
+          "file": "voc.spec.js",
+          "line": 355,
+          "column": 1
+        },
+        {
+          "title": "TC-G12-2 admin1 ส่งงานไม่ได้",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 792,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:21.239Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G12-2-admin1-ส่งงานไม่ได้/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-c22a115cdd9f8911ae55",
+          "file": "voc.spec.js",
+          "line": 363,
+          "column": 1
+        },
+        {
+          "title": "TC-G12-3 staff1 เปิด /telemetry ไม่ได้",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 701,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:22.936Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G12-3-staff1-เปิด-telemetry-ไม่ได้/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-85009f33cbfade2d8584",
+          "file": "voc.spec.js",
+          "line": 370,
+          "column": 1
+        },
+        {
+          "title": "TC-G12-4 staff1 ไม่เห็นปุ่มแก้ผล",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1854,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:23.653Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G12-4-staff1-ไม่เห็นปุ่มแก้ผล/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-e63e483a1caba7de07e1",
+          "file": "voc.spec.js",
+          "line": 375,
+          "column": 1
+        },
+        {
+          "title": "TC-G10-1 OK 82 + ALERT 55 → 59.9 แดง",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6489,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:25.522Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G10-1-OK-82-ALERT-55-→-59-9-แดง/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-7c433b0f63418182c88c",
+          "file": "voc.spec.js",
+          "line": 390,
+          "column": 1
+        },
+        {
+          "title": "TC-G10-2 OK 83 + ALERT 55 → 60.1 ไม่แดง",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6165,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:32.034Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G10-2-OK-83-ALERT-55-→-60-1-ไม่แดง/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-513702f945c5eed89dde",
+          "file": "voc.spec.js",
+          "line": 396,
+          "column": 1
+        },
+        {
+          "title": "TC-G12-5 admin1 แก้ผลไม่ได้",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1798,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:38.217Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G12-5-admin1-แก้ผลไม่ได้/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-05140647ffcc7cd41128",
+          "file": "voc.spec.js",
+          "line": 410,
+          "column": 1
+        },
+        {
+          "title": "TC-G12-6 staff1 เปิดกล่องแก้ผลตรงไม่ได้ · สถานะไม่เปลี่ยน",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1503,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:40.026Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-G12-6-staff1-เปิดกล-820a6-ตรงไม่ได้-·-สถานะไม่เปลี่ยน/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-769c50b27b803882817c",
+          "file": "voc.spec.js",
+          "line": 418,
+          "column": 1
+        },
+        {
+          "title": "TC-LB-1 ชุด 30 ข้อความกระจาย 2 upstream",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2508,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:41.538Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-LB-1-ชุด-30-ข้อความกระจาย-2-upstream/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-8c224bb92a6625f6721a",
+          "file": "voc.spec.js",
+          "line": 434,
+          "column": 1
+        },
+        {
+          "title": "TC-FO-1 หยุด mock-ai-1 แล้ว 20 ข้อความไม่เป็น ERROR",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15153,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:58:44.058Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-FO-1-หยุด-mock-ai-1-แล้ว-20-ข้อความไม่เป็น-ERROR/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-9250edc19177177e2681",
+          "file": "voc.spec.js",
+          "line": 442,
+          "column": 1
+        },
+        {
+          "title": "TC-STAMP-1 build-stamp ทุกหน้า",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 939,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:59:00.123Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-STAMP-1-build-stamp-ทุกหน้า/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-fd8f664720d1313d6afe",
+          "file": "voc.spec.js",
+          "line": 454,
+          "column": 1
+        },
+        {
+          "title": "TC-BATCH-1 ชุด 17 ข้อความ: data-item 1…17 ตรงกับบรรทัด · ก่อนถูกหยิบเป็น QUEUED และ data-seq ว่าง",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1484,
+                  "error": {
+                    "message": "Error: data-item 2\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ALERT\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m",
+                    "stack": "Error: data-item 2\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ALERT\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n    at /workspace/id37b/e2e/voc.spec.js:482:112",
+                    "location": {
+                      "file": "/workspace/id37b/e2e/voc.spec.js",
+                      "column": 112,
+                      "line": 482
+                    },
+                    "snippet": "  480 |   await pause(request, false);\n  481 |   const rows = await waitFinal(page, 17);\n> 482 |   for (const [k, [, want]] of cases.entries()) expect(rowOf(rows, String(k + 1)).status, `data-item ${k + 1}`).toBe(want);\n      |                                                                                                                ^\n  483 |   expect(new Set(rows.map((r) => r.seq)).size).toBe(17);\n  484 | });\n  485 | test('TC-RES-1 /results แสดง 330 แถวในหน้าเดียว ใหม่อยู่บน', async ({ page }) => {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/workspace/id37b/e2e/voc.spec.js",
+                        "column": 112,
+                        "line": 482
+                      },
+                      "message": "Error: data-item 2\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ALERT\"\u001b[39m\nReceived: \u001b[31m\"WARN\"\u001b[39m\n\n  480 |   await pause(request, false);\n  481 |   const rows = await waitFinal(page, 17);\n> 482 |   for (const [k, [, want]] of cases.entries()) expect(rowOf(rows, String(k + 1)).status, `data-item ${k + 1}`).toBe(want);\n      |                                                                                                                ^\n  483 |   expect(new Set(rows.map((r) => r.seq)).size).toBe(17);\n  484 | });\n  485 | test('TC-RES-1 /results แสดง 330 แถวในหน้าเดียว ใหม่อยู่บน', async ({ page }) => {\n    at /workspace/id37b/e2e/voc.spec.js:482:112"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:59:01.072Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-BATCH-1-ชุด-17-ข้อค-4205b-็น-QUEUED-และ-data-seq-ว่าง/video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-BATCH-1-ชุด-17-ข้อค-4205b-็น-QUEUED-และ-data-seq-ว่าง/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/workspace/id37b/e2e/voc.spec.js",
+                    "column": 112,
+                    "line": 482
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-ea07574fd04de102bd3e",
+          "file": "voc.spec.js",
+          "line": 470,
+          "column": 1
+        },
+        {
+          "title": "TC-RES-1 /results แสดง 330 แถวในหน้าเดียว ใหม่อยู่บน",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21435,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:59:02.914Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-RES-1-results-แสดง-330-แถวในหน้าเดียว-ใหม่อยู่บน/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-877fe274f4fa450de412",
+          "file": "voc.spec.js",
+          "line": 485,
+          "column": 1
+        },
+        {
+          "title": "TC-RES-2 ?sort=priority ดันข้อความบ่นขึ้นก่อน",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1670,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:59:25.280Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-RES-2-sort-priority-ดันข้อความบ่นขึ้นก่อน/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-7f013ba295ddb2512f98",
+          "file": "voc.spec.js",
+          "line": 496,
+          "column": 1
+        },
+        {
+          "title": "TC-RES-3 ข้อความที่มีแท็ก HTML แสดงเป็นตัวอักษร ไม่ถูกรัน",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1494,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:59:26.962Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-RES-3-ข้อความที่มีแ-a6b54--แสดงเป็นตัวอักษร-ไม่ถูกรัน/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-956f3718bdd7f7b94c4e",
+          "file": "voc.spec.js",
+          "line": 507,
+          "column": 1
+        },
+        {
+          "title": "TC-PRIV-1 /telemetry ไม่แสดงข้อความลูกค้า",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1716,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:59:28.468Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-PRIV-1-telemetry-ไม่แสดงข้อความลูกค้า/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-ba1e5e2329f1ecc0efbc",
+          "file": "voc.spec.js",
+          "line": 515,
+          "column": 1
+        },
+        {
+          "title": "TC-KEY-1 เรียกโมเดลโดยไม่มี key หรือ key ผิด → 401",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 467,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-22T06:59:30.194Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/workspace/id37b/e2e/test-output/voc-TC-KEY-1-เรียกโมเดลโดยไม่มี-key-หรือ-key-ผิด-→-401/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "629f9e86d0f170e0c186-298c61736ba5b75cb038",
+          "file": "voc.spec.js",
+          "line": 523,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-22T06:56:48.367Z",
+    "duration": 157082.571,
+    "expected": 64,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  }
+}

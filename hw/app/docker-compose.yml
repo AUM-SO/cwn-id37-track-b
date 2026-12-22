@@ -1,15 +1,17 @@
-# SiteGate · โหมดจำลอง (AI_MODE=mock)
+# VoiceOfCustomer · โหมดจำลอง (AI_MODE=mock)
 #   cp .env.example .env && docker compose up -d --build
 #   เว็บ: http://127.0.0.1:3430   ล็อก NGINX: ./logs/nginx_access.log
 # Services: web (Next.js + Dispatcher) · db (PostgreSQL/Outbox) · nginx (least_conn :8080) · mock-ai-0 · mock-ai-1
+
+name: voc37b
 
 services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: sitegate
-      POSTGRES_USER: sitegate
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sitegate-local}
+      POSTGRES_DB: voc
+      POSTGRES_USER: voc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voc-local}
       TZ: Asia/Bangkok
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -23,25 +25,27 @@ services:
   mock-ai-0:
     build: ./mock-ai
     environment:
-      PORT: "8101"
+      PORT: "8001"
       SERVER_NAME: mock-ai-0
       MOCK_DELAY_MS: ${MOCK_DELAY_MS:-200}
+      AI_API_KEY: ${AI_API_KEY:-hw-ai-key}
       TZ: Asia/Bangkok
     restart: unless-stopped
 
   mock-ai-1:
     build: ./mock-ai
     environment:
-      PORT: "8201"
+      PORT: "8002"
       SERVER_NAME: mock-ai-1
       MOCK_DELAY_MS: ${MOCK_DELAY_MS:-200}
+      AI_API_KEY: ${AI_API_KEY:-hw-ai-key}
       TZ: Asia/Bangkok
     restart: unless-stopped
 
   nginx:
     image: nginx:1.27-alpine
     environment:
-      STUDENT_TAG: ${STUDENT_TAG:-hw-37a-qc99yz}
+      STUDENT_TAG: ${STUDENT_TAG:-hw-37b-01an7l}
       AI_API_KEY: ${AI_API_KEY:-hw-ai-key}
       TZ: Asia/Bangkok
     volumes:
@@ -54,19 +58,22 @@ services:
 
   web:
     build: ./web
-    image: sitegate-web:local
+    image: voc-web:local
     ports:
-      - "127.0.0.1:3430:3000"
+      - "127.0.0.1:${WEB_PORT:-3430}:3000"
     environment:
-      DATABASE_URL: postgresql://sitegate:${POSTGRES_PASSWORD:-sitegate-local}@db:5432/sitegate
+      DATABASE_URL: postgresql://voc:${POSTGRES_PASSWORD:-voc-local}@db:5432/voc
       AI_MODE: ${AI_MODE:-mock}
       AI_BASE_URL: ${AI_BASE_URL:-http://nginx:8080}
       AI_API_KEY: ${AI_API_KEY:-hw-ai-key}
       ENABLE_TEST_API: ${ENABLE_TEST_API:-1}
       TEST_KEY: ${TEST_KEY:-hw-test-key}
+      AI_MODEL: ${AI_MODEL:-voc}
+      VAST_INSTANCE_ID: ${VAST_INSTANCE_ID:-}
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
       BUG_MODE: ${BUG_MODE:-0}
       MOCK_DELAY_MS: ${MOCK_DELAY_MS:-200}
-      STUDENT_TAG: ${STUDENT_TAG:-hw-37a-qc99yz}
+      STUDENT_TAG: ${STUDENT_TAG:-hw-37b-01an7l}
       TZ: Asia/Bangkok
     depends_on:
       db:

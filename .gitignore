@@ -1,0 +1,15 @@
+.env
+*.env
+!.env.example
+node_modules/
+.next/
+__pycache__/
+*.pyc
+hidden_eval/
+vast_state*.json
+storage-state*.json
+*.pem
+id_ed25519*
+hw/app/logs/*
+!hw/app/logs/.gitkeep
+test-output/

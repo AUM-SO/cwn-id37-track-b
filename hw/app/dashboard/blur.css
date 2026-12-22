@@ -1,4 +1,4 @@
-/* SiteGate · injected into https://cloud.vast.ai/instances/ by capture.js BEFORE EVERY screenshot.
+/* VoiceOfCustomer · injected into https://cloud.vast.ai/instances/ by capture.js BEFORE EVERY screenshot.
    Blurs the e-mail address, the account balance / credit and any API key. Two layers:
    1. selectors for the places Vast.ai shows them (account menu, balance chip, key fields, inputs)
    2. .hw-blur, put by capture.js on every element whose own text looks like an e-mail, a balance / credit amount

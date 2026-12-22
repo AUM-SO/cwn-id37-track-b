@@ -1,0 +1,75 @@
+{
+ "run_id": "voc37b-d3-review",
+ "mode": "run",
+ "goal": "ตรวจไขว้ Test Plan ของ VoiceOfCustomer",
+ "created": "2026-12-22T13:44:41+07:00",
+ "done": true,
+ "options": {
+  "per_account": 3,
+  "max_total": 8,
+  "timeout": 900,
+  "threshold": 80,
+  "gate_timeout": 1800,
+  "worker_budget": {},
+  "simulate_limit": []
+ },
+ "nodes": {
+  "D3": {
+   "status": "ok",
+   "spec": "yolo2",
+   "kind": null,
+   "type": "task",
+   "pinned": true,
+   "difficulty": 3,
+   "spec_node": {
+    "id": "D3",
+    "depends_on": [],
+    "difficulty": 3,
+    "cwd": "/workspace/plans/voc37b",
+    "timeout": 1800,
+    "prompt": "คุณเป็นผู้ตรวจไขว้ (Test Plan reviewer) ที่ไม่ได้มีส่วนเขียนแผนนี้ ทำงานแยก context อิสระ.\nอ่านไฟล์ (อ่านเองจากไฟล์ ห้ามถามผู้เขียน): /workspace/id37b/e2e/TEST-PLAN.md · /workspace/id37b/hw/docs/REQUIREMENTS.md · /workspace/id37b/hw/docs/TEST-DATA.md · /workspace/id37b/ref/homework/problems/02_voice_of_customer.md (หัวข้อ 4, 5, 9) · /workspace/id37b/ref/homework/README.md (หัวข้อ กติกากลาง · ข้อกำหนดของเว็บเพื่อการตรวจ 1-5 รวม V1-V17).\nตรวจ Test Plan ว่า: (1) มี Test Case ขั้นต่ำของโจทย์หัวข้อ 9 ครบ (2) ค่าขอบทุกจุดของ R1-R4 และ G1-G12 ที่มีตัวเลขครบ 3 จุด (3) ทุก FR และ BR มี Test Case ใน Traceability (4) ข้อมูลทดสอบ (ข้อความ ตัวเลข) ผลที่คาดตรงกับกติกาจริง ลองคำนวณเองโดยเฉพาะ G9 G10 (ปัดครึ่งขึ้น) G6 (Retry-After) และการนับตัวอักษรไทย (5) Test Case ที่ขึ้นต่อกันหรือรันซ้ำไม่ได้ (6) สิ่งที่ชุดทดสอบลับของผู้สอน (V1-V17) น่าจะตรวจแต่แผนยังไม่ครอบคลุม เช่นสิทธิ์ ข้อความ error การปฏิเสธทั้งชุด ผู้ใช้ไม่มีสิทธิ์ (7) Exit Criteria วัดได้จริงหรือไม่.\nเขียนผลลงไฟล์ /workspace/plans/voc37b/review/PLAN-REVIEW-raw.md (สร้างโฟลเดอร์ได้) เป็นรายการข้อพบเรียงตามความรุนแรง แต่ละข้อมี: รหัส R-01..., ความรุนแรง (สูง/กลาง/ต่ำ), ปัญหา, หลักฐาน (อ้างบรรทัดหรือหัวข้อ), ข้อเสนอแก้. ข้อที่รุนแรงสูงคือข้อที่ทำให้ชุดทดสอบจับกติกาผิดไม่ได้ หรือผลที่คาดผิดจากกติกา. ไม่ต้องแก้ไฟล์ของผู้เขียน.\nเมื่อเสร็จ ตอบสั้น ๆ ว่าพบกี่ข้อ (สูง/กลาง/ต่ำ).",
+    "account": "yolo2",
+    "type": "task",
+    "board": true
+   },
+   "depends_on": [],
+   "planned": "yolo2",
+   "started": "2026-12-22T13:44:50+07:00",
+   "account": "yolo2",
+   "model": "opus",
+   "effort": "high",
+   "value": "ตรวจเสร็จแล้ว พบ **22 ข้อ: สูง 4 · กลาง 13 · ต่ำ 5** เขียนผลไว้ที่ `/workspace/plans/voc37b/review/PLAN-REVIEW-raw.md` และไม่ได้แก้ไฟล์ของผู้เขียน\n\n**ข้อรุนแรงสูง**\n- **R-01:** TC-G6-5 แยกไม่ออกว่าเว็บนับรายการด่วนใน P หรือไม่ ถ้าไม่นับ จะได้ 209 → `Retry-After: 120` ถ้านับ จะได้ 214 → ก็ยังได้ 120 ข้อนี้จึงผ่านแม้เว็บผิด\n- **R-02:** ข้อทดสอบอัตราปกติทุกข้อ (G9, G10, G11) ไม่มีสถานะ `WARN` และ `ERROR` เลย ถ้าเว็บใช้สูตรผิดเป็น `OK÷(OK+ALERT)` หรือนับ `ERROR` ในตัวหาร ก็ยังผ่านทุกข้อ\n- **R-03:** ไม่มีข้อใดตรวจ `data-item` และทุกข้อของ R1–R4 ส่งชุดละ 1 ข้อความ จึงจับไม่ได้ถ้าผลสลับรายการในชุดที่มีหลายข้อความ\n- **R-04:** ข้อมูลของรายงานมาจาก `U1` อย่างเดียว เว็บที่ไม่แยกตามหน่วยงานก็ยังผ่าน\n\n**ผลตามหัวข้อที่สั่งตรวจ**\n1. Test Case ขั้นต่ำของหัวข้อ 9 ครบ 17 ข้อ\n2. ค่าขอบ 3 จุดครบเกือบทุกกติกา ยกเว้น G4 ที่ขาดจุด \"ไม่มีงานปกติรอ\"\n3. Traceability ครบทุก FR และ BR\n4. ผลที่คาดคำนวณถูกทุกข้อ ได้ตรวจซ้ำ G9 (6.25 → 6.3), G10 (59.9, 60.0, 60.1), Retry-After และการนับตัวอักษรไทย (`ดีๆ`=3, `ลูกค้าแซว`=9) ปัญหาอยู่ที่ข้อมูลบางชุดแยกเว็บถูกกับเว็บผิดไม่ได้ ไม่ใช่ตัวเลขผิด\n5. รันซ้ำได้ไม่ครบ: TC-FO-1 ไม่เปิด `mock-ai-1` คืน และ TC-G6-2 ถึง G6-5 ไม่ได้เขียนขั้นหยุด Dispatcher\n6. ยังขาดสิ่งที่ชุดทดสอบลับน่าจะตรวจ: สิทธิ์ของผู้ไม่ล็อกอินและหน้าที่เหลือ, `submit-error` ในบางข้อที่ปฏิเสธ, `nginx_access.log` (V15), สถานะสุดท้ายครบ 20 รายการ (V16), การเปิดระบบใน 600 วินาที (V1) และ `BUG_MODE=1` (V17)\n7. Exit Criteria วัดได้เป็นตัวเลข แต่ข้อ 3 ไม่ครอบ G9–G12 และขึ้นกับการจัดสาเหตุที่ไม่มีเกณฑ์",
+   "error": "",
+   "out": "/workspace/.agent-team/voc37b-d3-review/out/D3.md",
+   "ended": "2026-12-22T13:51:42+07:00",
+   "duration_s": 412.0,
+   "review": null
+  }
+ },
+ "accounts": {
+  "yolo2": {
+   "check": "ready",
+   "check_detail": "ตอบ OK ใน 3.9s",
+   "role": "ลูกทีม",
+   "stopped": false,
+   "quota": {
+    "account": "yolo2",
+    "as_of": "2026-12-22T13:44:45+07:00",
+    "source": "/usage",
+    "session_pct": 31,
+    "session_resets": "Dec 22, 6:10pm (Asia/Bangkok)",
+    "week_pct": 75,
+    "week_resets": "Dec 25, 7am (Asia/Bangkok)"
+   }
+  }
+ },
+ "running": [],
+ "switches": [],
+ "lead_history": [],
+ "events": [],
+ "leader": {},
+ "final": null,
+ "pool": [
+  "yolo2"
+ ]
+}

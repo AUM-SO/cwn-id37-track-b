@@ -1,4 +1,4 @@
--- SiteGate schema (idempotent) · เวลาทั้งหมดเป็น timestamptz แสดงผล Asia/Bangkok
+-- VoiceOfCustomer schema (idempotent) · เวลาทั้งหมดเป็น timestamptz แสดงผล Asia/Bangkok
 SET timezone = 'Asia/Bangkok';
 
 CREATE TABLE IF NOT EXISTS users (
@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   username      TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   role          TEXT NOT NULL CHECK (role IN ('staff','reviewer','admin')),
-  site_code     TEXT,                       -- U1 / U2 สำหรับ staff
+  site_code     TEXT,                       -- หน่วย U1 / U2 สำหรับ staff
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS items (
   original_status TEXT,                                 -- สถานะจาก AI ก่อน override
   attempts        INT NOT NULL DEFAULT 0,
   urgent          BOOLEAN NOT NULL DEFAULT FALSE,
-  filename        TEXT NOT NULL,
+  filename        TEXT NOT NULL,                        -- ลำดับในชุด เริ่มที่ "1" (data-item)
+  text            TEXT NOT NULL,                        -- ข้อความลูกค้า
   upstream        TEXT,                                 -- เซิร์ฟเวอร์ที่ตอบ (X-Upstream)
   request_id      TEXT UNIQUE,                          -- idempotency key
   raw             JSONB,                                -- ผลดิบจาก AI
@@ -46,6 +47,8 @@ CREATE TABLE IF NOT EXISTS items (
   received_at     TIMESTAMPTZ NOT NULL DEFAULT now(),   -- แสดงเป็น Asia/Bangkok
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- รองรับฐานเดิมที่สร้างก่อนมีคอลัมน์ text
+ALTER TABLE items ADD COLUMN IF NOT EXISTS text TEXT NOT NULL DEFAULT '';
 -- ดัชนี Outbox: dispatcher ดึงงาน queued ตาม urgent แล้ว seq
 CREATE INDEX IF NOT EXISTS idx_items_outbox ON items (urgent DESC, seq) WHERE state = 'queued';
 CREATE INDEX IF NOT EXISTS idx_items_lease ON items (lease_until) WHERE state = 'dispatching';

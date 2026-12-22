@@ -1,0 +1,25 @@
+CH-1a ขึ้นบรรทัดใหม่ท้ายสุด 1 ครั้ง | EXPECTED: 201 เป็น 1 รายการ | FOUND: HTTP 201 · 1 แถว 
+CH-1b CRLF จาก Windows | EXPECTED: 201 เป็น 2 รายการ | FOUND: HTTP 201 · 2 แถว 
+CH-1c บรรทัดที่มีแต่ช่องว่าง | EXPECTED: 400 บอกเลขบรรทัด | FOUND: HTTP 400 · 0 แถว "บรรทัดที่ 2 ว่าง ทั้งชุดไม่ถูกบันทึก"
+CH-1d emoji 500 ตัว (code point นอก BMP) | EXPECTED: 201 (นับ code point ไม่ใช่ UTF-16) | FOUND: HTTP 201 · 1 แถว 
+CH-1e emoji 501 ตัว | EXPECTED: 400 | FOUND: HTTP 400 · 0 แถว "บรรทัดที่ 1 ยาว 501 ตัวอักษร เกิน 500 ทั้งชุดไม่ถูกบันทึก"
+CH-1f ชุดด่วน 6 ข้อความ | EXPECTED: 400 พร้อมข้อความ | FOUND: HTTP 400 · 0 แถว "ชุดด่วนส่งได้ไม่เกิน 5 ข้อความ (ส่งมา 6)"
+CH-2a neg 0 · neg 100 | EXPECTED: WARN · ALERT | FOUND: WARN · ALERT
+CH-2b label ตัวใหญ่ NEG:85 | EXPECTED: ALERT (แปลงเป็นตัวเล็กก่อนเทียบ) | FOUND: ALERT
+CH-2c pos 0 | EXPECTED: WARN | FOUND: WARN
+CH-2d ส่วนนำไม่มีช่องว่างตาม | EXPECTED: ไม่ 500 · ได้สถานะสุดท้าย | FOUND: ALERT
+CH-2e "55" (2 ตัวอักษร ตัวอย่างของคุณแพร) | EXPECTED: INVALID | FOUND: INVALID
+CH-2f มีแต่ส่วนนำ ไม่มีข้อความ (L = 0) | EXPECTED: 400 | FOUND: HTTP 400 "บรรทัดที่ 1 ว่าง ทั้งชุดไม่ถูกบันทึก"
+CH-3a ด่วนล้วน 8 รายการ ไม่มีปกติรอ | EXPECTED: seq 1..8 ต่อเนื่อง | FOUND: seq=1,2,3,4,5,6,7,8
+CH-3b fail2 ในชุดด่วน | EXPECTED: OK attempts=3 | FOUND: OK attempts=3
+CH-4a ข้อความลูกค้าใน /telemetry ของ admin1 | EXPECTED: ไม่พบ | FOUND: ไม่พบ
+CH-4b ข้อความลูกค้าใน docker logs | EXPECTED: ไม่พบ | FOUND: ไม่พบ
+CH-4c admin1 เปิด /results | EXPECTED: redirect /login หรือ 401/403 | FOUND: HTTP 307 /login?error=forbidden
+CH-4d staff1 ดาวน์โหลด CSV | EXPECTED: redirect /login หรือ 401/403 | FOUND: HTTP 403 
+CH-4e admin1 เปิด /report | EXPECTED: redirect /login หรือ 401/403 | FOUND: HTTP 307 /login?error=forbidden
+CH-4f test API ไม่มี key | EXPECTED: 401 หรือ 403 | FOUND: HTTP 403
+CH-4g ส่งงานโดยไม่ล็อกอิน | EXPECTED: 401 | FOUND: HTTP 401
+CH-5a รายงาน OK 1 · ALERT 1 | EXPECTED: 50.0 | FOUND: 50.0
+CH-5b CSV ของวันนี้ | EXPECTED: หัวคอลัมน์ตาม G11 เป็นไบต์แรก · U1 = 50.0 | FOUND: date,unit,total,ok,warn,alert,invalid,error,ok_rate / 2026-12-22,U1,2,1,0,1,0,0,50.0 / 2026-12-22,U2,0,0,0,0,0,0,NA
+CH-6a หยุด mock-ai-1 แล้วส่ง 10 | EXPECTED: 0 ERROR | FOUND: 0 ERROR · attempts สูงสุด 1
+CH-6b telemetry ระหว่างหยุด | EXPECTED: ตัวที่หยุดเป็น down | FOUND: 172.20.0.3:8002=down · 172.20.0.4:8001=up

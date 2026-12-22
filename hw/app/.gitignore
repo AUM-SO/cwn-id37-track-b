@@ -1,0 +1,9 @@
+# ไม่ commit: ความลับ · ของที่ build/ติดตั้ง · ล็อกและผลซ้อม (NFR-09)
+.env
+node_modules/
+.next/
+__pycache__/
+*.pyc
+logs/*.log
+.rehearse_mock/
+.tmp-*/

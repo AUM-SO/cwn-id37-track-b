@@ -1,18 +1,28 @@
 #!/usr/bin/env python3
-"""SiteGate · B09 · M1 — ดาวน์โหลด construction-site-safety รุ่น 28 (YOLO) และเตรียม train / validation
+"""VoiceOfCustomer · B09 · M1 — prepare train 8,000 / validation 800 from pythainlp/wisesight_sentiment
 
     echo setup > ~/hw/PHASE
-    export ROBOFLOW_API_KEY=...   NONCE=...   # STUDENT_TAG=hw-37a-<nonce6> (ถ้าไม่ตั้ง สร้างจาก NONCE)
-    python3 ai/train/prepare_data.py
+    /root/hw/venv-train/bin/python ai/train/prepare_data.py [--hidden-dir ~/hidden_eval]
 
-ทำอะไร
-  1. ดาวน์โหลด roboflow-universe-projects/construction-site-safety v28 รูปแบบ YOLO ลงโฟลเดอร์ว่างใหม่
-  2. ลบโฟลเดอร์ test/ ทิ้งทันทีโดยไม่อ่านไฟล์ข้างใน (ห้ามใช้ Test Set 82 ภาพ)
-  3. ตรวจจำนวน: train 2,605 · valid 114 (ไม่ตรง = หยุด)
-  4. เขียน data.yaml ใหม่ (มีแค่ train/val · 10 คลาสเดิมตามชื่อ) → ใช้เทรน และคัดลอกไป results/train/data.yaml
-  5. เขียน results/train/split.json ({"id","sha256"} ของภาพ) และ results/train/DATA-CARD.md
+What it does (problem 02 §2 · README "ค่าที่ได้จาก nonce" · K6)
+  1. Downloads ONLY the train and validation parquet files of the dataset (the test split is never
+     downloaded, opened or read).
+  2. Checks the split sizes (train 21,628 · validation 2,404) and picks the rows with
+        sorted(random.Random(SEED).sample(range(21628), 8000))      # train
+        sorted(random.Random(SEED).sample(range(2404), 800))        # validation
+     SEED = int(sha256(NONCE)[:8], 16) from ai/common/nonce.py (row numbers start at 0).
+  3. Text used for training / evaluation = text.strip() cut to the first 500 characters (code points).
+  4. Writes
+        <data-dir>/train.jsonl · val.jsonl      {"id","row","label","text"} (input of train.py / eval_val.py)
+        <out>/split.json                         {"seed", ..., "train":[{"id","row","sha256"}], "val":[...]}
+                                                  sha256 = sha256 of the UTF-8 text after stripping (before the cut)
+        <out>/DATA-CARD.md                       counts per class, lengths, duplicates
+        <out>/prompt.md                          the one system prompt (ai/common/prompt.py) + request format
+  5. Duplicates with the hidden evaluation set (when --hidden-dir is given): counted and listed in
+     DATA-CARD.md, NOT removed (the split formula is fixed by the problem; K6 decides).
 
-ไม่มีการสุ่มแบ่งข้อมูล (ใช้ split ของ Dataset ตามโจทย์) · SEED บันทึกไว้ใน DATA-CARD เพื่ออ้างอิง
+Only the Python standard library is needed at import time (unit tests); pyarrow is imported when reading
+the parquet files (it comes with `datasets` in venv-train).
 """
 from __future__ import annotations
 
@@ -21,241 +31,367 @@ import csv
 import hashlib
 import json
 import os
-import shutil
+import random
 import sys
 import time
 import urllib.request
-import zipfile
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from eval_val import (CLASS_KEYS, check_phase, default_results_dir, load_yaml,  # noqa: E402
-                      resolve_tag, status_of, truth_from_label_file, ts_utc)
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "common"))
+from nonce import NONCE, SEED, STUDENT_TAG  # noqa: E402
+from prompt import (LABELS, MAX_TEXT, MAX_TOKENS, SYSTEM_PROMPT,  # noqa: E402
+                    build_request, truncate_text)
 
-WORKSPACE, PROJECT, VERSION = "roboflow-universe-projects", "construction-site-safety", 28
-EXPECTED = {"train": 2605, "valid": 114}
-IMG_EXT = {".jpg", ".jpeg", ".png"}
-
-
-def seed_from_nonce(nonce: str) -> int:
-    return int(hashlib.sha256(nonce.encode()).hexdigest()[:8], 16)
-
-
-def sha256_file(p: Path) -> str:
-    h = hashlib.sha256()
-    with p.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+DATASET = "pythainlp/wisesight_sentiment"
+LICENSE = "CC0-1.0"
+PARQUET = {  # path inside the dataset repo · the test file is deliberately absent
+    "train": "wisesight_sentiment/train-00000-of-00001.parquet",
+    "validation": "wisesight_sentiment/validation-00000-of-00001.parquet",
+}
+SPLIT_SIZE = {"train": 21628, "validation": 2404}
+PICK = {"train": 8000, "validation": 800}
+ID_PREFIX = {"train": "train", "validation": "val"}
+CATEGORY = {0: "pos", 1: "neu", 2: "neg", 3: "q"}       # dataset column `category`
+assert tuple(CATEGORY.values()) == LABELS
 
 
-# ---------------------------------------------------------------- ดาวน์โหลด
-def download(dest: Path, api_key: str, fmt: str) -> Path:
-    """คืนโฟลเดอร์ที่มี train/ valid/ data.yaml"""
-    dest.mkdir(parents=True, exist_ok=True)
+# ---------------------------------------------------------------- small helpers (used by train.py / eval_val.py)
+def default_results_dir() -> Path:
+    return Path(os.environ.get("HW_RESULTS", str(Path(os.environ.get("HW_HOME", "/root/hw")) / "results")))
+
+
+def default_data_dir() -> Path:
+    return Path(os.environ.get("HW_DATA", str(Path(os.environ.get("HW_HOME", "/root/hw")) / "data" / "voc")))
+
+
+def ts_utc(t: float | None = None) -> str:
+    """UTC ISO 8601 with milliseconds, e.g. 2026-12-20T08:15:30.123Z"""
+    t = time.time() if t is None else t
+    ms = int(round(t * 1000))
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(ms // 1000)) + f".{ms % 1000:03d}Z"
+
+
+def check_phase(expected: str) -> None:
+    """Warn (do not stop) when ~/hw/PHASE is not the phase this script belongs to."""
+    p = Path(os.environ.get("HW_HOME", "/root/hw")) / "PHASE"
+    if p.exists():
+        cur = p.read_text(encoding="utf-8").strip()
+        if cur != expected:
+            print(f"WARNING: {p} = {cur!r}, this script belongs to phase {expected!r} (echo {expected} > {p})",
+                  file=sys.stderr, flush=True)
+
+
+def resolve_tag(tag: str | None = None) -> str:
+    tag = (tag or os.environ.get("STUDENT_TAG") or STUDENT_TAG).strip()
+    if not tag.endswith("-" + NONCE[:6]):
+        sys.exit(f"ERROR: tag {tag!r} does not end with the nonce6 {NONCE[:6]!r} (K2)")
+    return tag
+
+
+def text_sha256(text: str) -> str:
+    """sha256 of the UTF-8 text after stripping leading/trailing whitespace (README split.json · K6)."""
+    return hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
+
+
+def clean_text(text: str) -> str:
+    """The text the model sees in training and evaluation: stripped, cut to 500 characters."""
+    return truncate_text(text.strip(), MAX_TEXT)
+
+
+def select_rows(n_total: int, n_pick: int, seed: int = SEED) -> list[int]:
+    """sorted(random.Random(SEED).sample(range(n_total), n_pick)) — the formula of problem 02 §2."""
+    return sorted(random.Random(seed).sample(range(n_total), n_pick))
+
+
+def make_id(split: str, row: int) -> str:
+    return f"{ID_PREFIX[split]}-{row:06d}"
+
+
+def build_items(split: str, texts: list[str], categories: list[int], rows: list[int]) -> list[dict]:
+    items = []
+    for r in rows:
+        t = texts[r]
+        if not isinstance(t, str):
+            raise ValueError(f"{split} row {r}: text is not a string")
+        c = int(categories[r])
+        if c not in CATEGORY:
+            raise ValueError(f"{split} row {r}: unknown category {c}")
+        items.append({"id": make_id(split, r), "row": r, "label": CATEGORY[c], "text": clean_text(t),
+                      "sha256": text_sha256(t), "chars": len(t.strip())})
+    return items
+
+
+def build_split(train: list[dict], val: list[dict], seed: int = SEED, extra: dict | None = None) -> dict:
+    out = {
+        "tag": STUDENT_TAG, "seed": seed, "dataset": DATASET,
+        "formula": {"train": f"sorted(random.Random(SEED).sample(range({SPLIT_SIZE['train']}), {PICK['train']}))",
+                    "val": f"sorted(random.Random(SEED).sample(range({SPLIT_SIZE['validation']}), "
+                           f"{PICK['validation']}))"},
+        "row_base": 0, "sha256_of": "UTF-8 text after stripping leading/trailing whitespace (before the 500 cut)",
+        "max_text_chars": MAX_TEXT, "test_split_used": False,
+    }
+    out.update(extra or {})
+    out["train"] = [{"id": it["id"], "row": it["row"], "sha256": it["sha256"]} for it in train]
+    out["val"] = [{"id": it["id"], "row": it["row"], "sha256": it["sha256"]} for it in val]
+    return out
+
+
+def verify_split(split: dict, seed: int = SEED) -> None:
+    """Raise when split.json is not exactly the formula (sizes, rows, ids)."""
+    for key, name in (("train", "train"), ("val", "validation")):
+        want = select_rows(SPLIT_SIZE[name], PICK[name], seed)
+        got = [e["row"] for e in split[key]]
+        if got != want:
+            raise ValueError(f"split.json {key}: rows differ from the SEED formula")
+        if [e["id"] for e in split[key]] != [make_id(name, r) for r in want]:
+            raise ValueError(f"split.json {key}: ids differ from {ID_PREFIX[name]}-NNNNNN")
+    if split.get("seed") != seed:
+        raise ValueError(f"split.json seed {split.get('seed')} != {seed}")
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    with Path(path).open(encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    tmp = Path(str(path) + ".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    tmp.replace(path)
+
+
+def load_items(data_dir: Path, split_json: Path | None, which: str) -> list[dict]:
+    """Read <data_dir>/<which>.jsonl and check it against split.json (same ids and sha256, same order)."""
+    items = read_jsonl(Path(data_dir) / f"{which}.jsonl")
+    if split_json is not None and Path(split_json).exists():
+        ref = json.loads(Path(split_json).read_text(encoding="utf-8"))[which]
+        if [(e["id"], e["sha256"]) for e in ref] != [(it["id"], it["sha256"]) for it in items]:
+            raise SystemExit(f"ERROR: {data_dir}/{which}.jsonl does not match {split_json} (run prepare_data.py again)")
+    for it in items:
+        if it["label"] not in LABELS:
+            raise SystemExit(f"ERROR: {it['id']}: label {it['label']!r}")
+        if len(it["text"]) > MAX_TEXT:
+            raise SystemExit(f"ERROR: {it['id']}: text longer than {MAX_TEXT}")
+    return items
+
+
+# ---------------------------------------------------------------- hidden evaluation set (duplicates · K6)
+def hidden_hashes(hidden_dir: Path | None) -> dict[str, str]:
+    """{sha256 -> id} for the hidden set: sha256 of each <id>.txt after stripping, plus the sha256 column of
+    manifest.csv (when present, may be a file-bytes hash). Missing dir -> {}."""
+    if not hidden_dir:
+        return {}
+    hidden_dir = Path(hidden_dir)
+    if not hidden_dir.is_dir():
+        sys.exit(f"ERROR: --hidden-dir {hidden_dir} is not a directory")
+    out: dict[str, str] = {}
+    for p in sorted(hidden_dir.glob("*.txt")):
+        raw = p.read_bytes()
+        out[hashlib.sha256(raw).hexdigest()] = p.stem
+        text = raw.decode("utf-8-sig", errors="replace")
+        out[text_sha256(text)] = p.stem
+        out[text_sha256(clean_text(text))] = p.stem
+    man = hidden_dir / "manifest.csv"
+    if man.exists():
+        with man.open(encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if row.get("sha256"):
+                    out[row["sha256"].strip().lower()] = row.get("id", "").strip()
+    return out
+
+
+def duplicate_report(train: list[dict], val: list[dict], hidden: dict[str, str]) -> dict:
+    """Exact duplicates (sha256 of stripped text, also of the 500-cut text). Nothing is removed."""
+    def keys(it):
+        return {it["sha256"], text_sha256(it["text"])}
+
+    rep: dict = {}
+    for name, items in (("train", train), ("val", val)):
+        c = Counter(it["sha256"] for it in items)
+        rep[f"{name}_internal_extra_copies"] = sum(n - 1 for n in c.values() if n > 1)
+    tr = {it["sha256"] for it in train}
+    rep["val_in_train"] = sum(1 for it in val if it["sha256"] in tr)
+    rep["hidden_checked"] = bool(hidden)
+    for name, items in (("train", train), ("val", val)):
+        hits = [{"id": it["id"], "hidden_id": hidden[k]} for it in items for k in sorted(keys(it)) if k in hidden]
+        seen, uniq = set(), []
+        for h in hits:
+            if h["id"] not in seen:
+                seen.add(h["id"])
+                uniq.append(h)
+        rep[f"{name}_in_hidden"] = uniq
+    return rep
+
+
+# ---------------------------------------------------------------- download / read (only train + validation)
+def download_parquet(cache: Path, revision: str) -> dict[str, Path]:
+    cache.mkdir(parents=True, exist_ok=True)
+    paths = {}
+    for split, rel in PARQUET.items():
+        dst = cache / f"{split}.parquet"
+        if not dst.exists() or dst.stat().st_size == 0:
+            try:
+                from huggingface_hub import hf_hub_download  # type: ignore
+                got = hf_hub_download(DATASET, rel, repo_type="dataset", revision=revision)
+                dst.write_bytes(Path(got).read_bytes())
+            except ImportError:
+                url = f"https://huggingface.co/datasets/{DATASET}/resolve/{revision}/{rel}"
+                with urllib.request.urlopen(url, timeout=120) as r:   # noqa: S310 (fixed https URL)
+                    dst.write_bytes(r.read())
+        paths[split] = dst
+    return paths
+
+
+def read_parquet(path: Path) -> tuple[list[str], list[int]]:
+    import pyarrow.parquet as pq  # type: ignore
+    t = pq.read_table(str(path), columns=["texts", "category"])
+    return t.column("texts").to_pylist(), [int(c) for c in t.column("category").to_pylist()]
+
+
+def resolve_revision(revision: str) -> str:
+    """The commit sha of the dataset revision (recorded so the split is reproducible); best effort."""
     try:
-        from roboflow import Roboflow  # type: ignore
-        rf = Roboflow(api_key=api_key)
-        ds = rf.workspace(WORKSPACE).project(PROJECT).version(VERSION).download(fmt, location=str(dest),
-                                                                               overwrite=True)
-        return Path(ds.location)
-    except ImportError:
-        print("[prepare] ไม่มีแพ็กเกจ roboflow → ใช้ REST API", file=sys.stderr)
-    url = f"https://api.roboflow.com/{WORKSPACE}/{PROJECT}/{VERSION}/{fmt}?api_key={api_key}"
-    link = None
-    for _ in range(60):                       # export อาจต้องรอสร้าง
-        with urllib.request.urlopen(url, timeout=60) as r:
-            info = json.load(r)
-        link = (info.get("export") or {}).get("link")
-        if link:
-            break
-        time.sleep(5)
-    if not link:
-        sys.exit("ERROR: Roboflow ไม่คืนลิงก์ export")
-    zpath = dest.parent / f"{dest.name}.zip"
-    urllib.request.urlretrieve(link, zpath)
-    with zipfile.ZipFile(zpath) as z:
-        for m in z.namelist():                # กัน path traversal จากไฟล์ที่ดาวน์โหลด
-            if m.startswith("/") or ".." in Path(m).parts:
-                sys.exit(f"ERROR: zip มี path ไม่ปลอดภัย {m!r}")
-        z.extractall(dest)
-    zpath.unlink()
-    return dest
+        with urllib.request.urlopen(f"https://huggingface.co/api/datasets/{DATASET}/revision/{revision}",
+                                    timeout=30) as r:   # noqa: S310
+            return json.load(r).get("sha") or revision
+    except Exception:  # noqa: BLE001 — offline is fine, the row formula does not depend on it
+        return revision
 
 
-def read_yaml(p: Path) -> dict:
-    return load_yaml(p)
+# ---------------------------------------------------------------- DATA-CARD.md · prompt.md
+def _pct(n: int, d: int) -> str:
+    return f"{100.0 * n / d:.1f}" if d else "NA"
 
 
-# ---------------------------------------------------------------- สรุปข้อมูล
-def split_stats(img_dir: Path, names: list[str]) -> dict:
-    lbl_dir = img_dir.parent / "labels"
-    imgs = sorted(p for p in img_dir.iterdir() if p.suffix.lower() in IMG_EXT)
-    boxes, images_with = Counter(), Counter()
-    sizes, statuses, entries = Counter(), Counter(), []
-    nh_pos = empty = 0
-    try:
-        from PIL import Image  # type: ignore
-    except ImportError:
-        Image = None
-    for p in imgs:
-        entries.append({"id": p.stem, "sha256": sha256_file(p)})
-        lp = lbl_dir / f"{p.stem}.txt"
-        present = set()
-        if lp.exists():
-            for line in lp.read_text(encoding="utf-8").splitlines():
-                parts = line.split()
-                if parts:
-                    c = names[int(float(parts[0]))]
-                    boxes[c] += 1
-                    present.add(c)
-        if not present:
-            empty += 1
-        for c in present:
-            images_with[c] += 1
-        t = truth_from_label_file(lp, names)
-        nh_pos += t["NH"] >= 1
-        statuses[status_of(t)] += 1
-        if Image is not None:
-            with Image.open(p) as im:
-                sizes[f"{im.width}x{im.height}"] += 1
-    return {"n": len(imgs), "entries": entries, "boxes": boxes, "images_with": images_with,
-            "nh_positive": nh_pos, "statuses": statuses, "sizes": sizes, "empty": empty}
+def _lens(items: list[dict]) -> str:
+    xs = sorted(it["chars"] for it in items)
+    if not xs:
+        return "-"
+    q = lambda p: xs[min(len(xs) - 1, int(p * (len(xs) - 1) + 0.5))]  # noqa: E731
+    return f"min {xs[0]} · median {q(0.5)} · p95 {q(0.95)} · max {xs[-1]}"
 
 
-def write_data_card(path: Path, tag: str, seed: int, names: list[str], st: dict, yaml_sha: str,
-                    dup: int, overlap: int | None, fmt: str) -> None:
-    tr, va = st["train"], st["valid"]
-    L = [f"<!-- tag: {tag} · ts_utc: {ts_utc()} -->",
-         "# DATA-CARD · SiteGate (ข้อ 7 · แทร็ก A)", "",
-         "| เรื่อง | ค่า |", "|---|---|",
-         f"| tag | `{tag}` |",
-         f"| Dataset | [`{PROJECT}`](https://universe.roboflow.com/{WORKSPACE}/{PROJECT}) รุ่น {VERSION} · Roboflow Universe |",
-         "| สัญญาอนุญาต | CC BY 4.0 |",
-         f"| รูปแบบที่ดาวน์โหลด | `{fmt}` (YOLO txt: `cls cx cy w h` normalized) · ใช้ `ROBOFLOW_API_KEY` |",
-         f"| ชุดเทรน | **{tr['n']:,} ภาพ** (Training Set ทั้งหมด · ภาพถูกตัดต่อแบบ Mosaic มาจาก Roboflow) |",
-         f"| Validation | **{va['n']:,} ภาพ** (Validation Set ทั้งหมด · ภาพเดี่ยว) · ใช้เลือก checkpoint และ `conf_threshold` |",
-         "| Test Set (82 ภาพ) | **ไม่ใช้** · โฟลเดอร์ `test/` ถูกลบทันทีหลังดาวน์โหลดโดยไม่เปิดอ่าน · `data.yaml` ไม่มีคีย์ `test` |",
-         "| การแบ่งข้อมูล | ใช้ split ของ Dataset ตามโจทย์ ไม่สุ่มใหม่ |",
-         f"| SEED | `{seed}` = int(sha256(NONCE)[:8], 16) · ใช้ในการเทรน (`train.py`) |",
-         f"| sha256 ของ `data.yaml` ที่ใช้เทรน | `{yaml_sha}` |",
-         f"| ภาพซ้ำกันระหว่าง train กับ val (sha256 ตรงกัน) | {dup} |",
-         "| ภาพซ้ำกับชุดวัดผลลับ (manifest.csv) | " +
-         ("ยังไม่ได้ตรวจ (ไม่มี manifest)" if overlap is None else f"{overlap}") + " |", "",
-         "## ขนาดภาพ", "",
-         "| split | ขนาด (จำนวนภาพ) |", "|---|---|",
-         f"| train | {', '.join(f'{k}: {v}' for k, v in tr['sizes'].most_common()) or 'ไม่ได้ตรวจ (ไม่มี Pillow)'} |",
-         f"| val | {', '.join(f'{k}: {v}' for k, v in va['sizes'].most_common()) or 'ไม่ได้ตรวจ (ไม่มี Pillow)'} |", "",
-         "## การกระจายตามคลาส (10 คลาสตาม `data.yaml`)", "",
-         "| id | คลาส | ใช้ในโจทย์ | กรอบ train | ภาพ train | กรอบ val | ภาพ val |",
-         "|---|---|---|---:|---:|---:|---:|"]
-    for i, c in enumerate(names):
-        L.append(f"| {i} | `{c}` | {CLASS_KEYS.get(c, '—')} | {tr['boxes'][c]:,} | {tr['images_with'][c]:,} | "
-                 f"{va['boxes'][c]:,} | {va['images_with'][c]:,} |")
-    L.append(f"| | **รวม** | | **{sum(tr['boxes'].values()):,}** | | **{sum(va['boxes'].values()):,}** | |")
-    L += ["", f"ภาพที่ไม่มีกรอบเลย: train {tr['empty']} · val {va['empty']}", "",
-          "## ระดับภาพตามตัวชี้วัดของโจทย์", "",
-          "| split | ภาพ | บวกจริง (NO-Hardhat ≥ 1) | OK | WARN | ALERT | INVALID |",
-          "|---|---:|---:|---:|---:|---:|---:|"]
-    for k, s in (("train", tr), ("val", va)):
-        L.append(f"| {k} | {s['n']:,} | {s['nh_positive']:,} | {s['statuses']['OK']} | {s['statuses']['WARN']} | "
-                 f"{s['statuses']['ALERT']} | {s['statuses']['INVALID']} |")
-    L += ["", f"- validation มีภาพบวกจริงเพียง **{va['nh_positive']} ภาพ** จาก {va['n']} · F1 บน validation จึงแกว่งได้มาก "
-          f"(ทายผิด 1 ภาพเปลี่ยนค่าได้หลายจุด) ใช้เลือก checkpoint/threshold ได้ แต่ต้องรายงานความไม่แน่นอนใน `COMPARE.md`",
-          "- สถานะคำนวณจากเฉลยด้วยกติกา R1–R4 + G7 (`P` = Person · `NH` = NO-Hardhat · `NM` = NO-Mask · `NV` = NO-Safety Vest)",
-          "- รายการภาพทั้งหมดพร้อม sha256 อยู่ใน `split.json`", ""]
-    path.write_text("\n".join(L), encoding="utf-8")
-
-
-def main() -> None:
-    hw = Path(os.environ.get("HW_HOME", Path.home() / "hw"))
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dest", type=Path, default=hw / "data" / f"{PROJECT}-{VERSION}",
-                    help="โฟลเดอร์ Dataset (ต้องว่างหรือยังไม่มี)")
-    ap.add_argument("--results", type=Path, default=default_results_dir() / "train")
-    ap.add_argument("--format", default="yolov8", help="รูปแบบ export ของ Roboflow (YOLO txt)")
-    ap.add_argument("--hidden-manifest", type=Path, default=default_results_dir() / "quality" / "manifest.csv")
-    ap.add_argument("--skip-download", action="store_true", help="ใช้ไฟล์ที่ดาวน์โหลดไว้แล้วใน --dest")
-    ap.add_argument("--nonce", default=os.environ.get("NONCE"))
-    ap.add_argument("--tag", default=None)
-    args = ap.parse_args()
-
-    if not args.nonce:
-        sys.exit("ERROR: ต้องมี NONCE (env NONCE หรือ --nonce)")
-    tag = resolve_tag(args.tag, args.nonce)
-    seed = seed_from_nonce(args.nonce)
-    check_phase("setup")
-
-    dest = args.dest.resolve()
-    if not args.skip_download:
-        if dest.exists() and any(dest.iterdir()):
-            sys.exit(f"ERROR: {dest} ไม่ว่าง · ลบเองหรือใช้ --skip-download")
-        key = os.environ.get("ROBOFLOW_API_KEY")
-        if not key:
-            sys.exit("ERROR: ไม่มี ROBOFLOW_API_KEY")
-        root = download(dest, key, args.format)
+def data_card(train: list[dict], val: list[dict], dup: dict, meta: dict) -> str:
+    ct, cv = Counter(it["label"] for it in train), Counter(it["label"] for it in val)
+    lines = [
+        "# DATA-CARD · VoiceOfCustomer (problem 02 · track B)", "",
+        f"- tag: `{STUDENT_TAG}` · SEED = int(sha256(NONCE)[:8], 16) = **{SEED}**",
+        f"- dataset: [`{DATASET}`](https://huggingface.co/datasets/{DATASET}) · license {LICENSE} · "
+        f"revision `{meta['revision']}`",
+        f"- source splits: `train` {meta['n_train_split']:,} rows · `validation` {meta['n_val_split']:,} rows · "
+        "**`test` not downloaded, not read, not used**",
+        f"- train: `sorted(random.Random(SEED).sample(range({SPLIT_SIZE['train']}), {PICK['train']}))` → "
+        f"**{len(train):,}** rows · validation: `sorted(random.Random(SEED).sample(range("
+        f"{SPLIT_SIZE['validation']}), {PICK['validation']}))` → **{len(val):,}** rows (row numbers start at 0)",
+        "- labels: column `category` 0 = `pos` · 1 = `neu` · 2 = `neg` · 3 = `q` (question)",
+        f"- text used: stripped, then cut to the first {MAX_TEXT} characters (code points) for training and "
+        "evaluation · `split.json` sha256 = UTF-8 text after stripping", "",
+        "## Count per class", "",
+        "| label | train | train % | validation | validation % |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for lab in LABELS:
+        lines.append(f"| `{lab}` | {ct[lab]:,} | {_pct(ct[lab], len(train))} | {cv[lab]:,} | {_pct(cv[lab], len(val))} |")
+    lines += [
+        f"| **total** | **{len(train):,}** | 100.0 | **{len(val):,}** | 100.0 |", "",
+        "Class imbalance: `q` is rare. train.py uses a class weight in the loss computed from the train counts "
+        "only (inverse frequency, capped at 4× the smallest weight); val_loss and the logged train_loss are "
+        "unweighted.", "",
+        "## Text length (characters after stripping)", "",
+        f"- train: {_lens(train)} · longer than {MAX_TEXT}: {sum(it['chars'] > MAX_TEXT for it in train)} (cut)",
+        f"- validation: {_lens(val)} · longer than {MAX_TEXT}: {sum(it['chars'] > MAX_TEXT for it in val)} (cut)", "",
+        "## Duplicates (exact sha256 · nothing removed)", "",
+        f"- extra copies inside train: {dup['train_internal_extra_copies']} · inside validation: "
+        f"{dup['val_internal_extra_copies']} · validation texts also in train: {dup['val_in_train']}",
+    ]
+    if dup["hidden_checked"]:
+        lines.append(f"- same text as the hidden evaluation set: train **{len(dup['train_in_hidden'])}** · "
+                     f"validation **{len(dup['val_in_hidden'])}** (reported only; the split formula is fixed, "
+                     "so these rows were not removed · K6 decides)")
+        for h in (dup["train_in_hidden"] + dup["val_in_hidden"])[:50]:
+            lines.append(f"  - `{h['id']}` = hidden `{h['hidden_id']}`")
     else:
-        root = dest
-    root = root.resolve()
+        lines.append("- hidden evaluation set: not checked yet (run again with `--hidden-dir` after T0)")
+    lines += ["", f"Generated by `ai/train/prepare_data.py` at {meta['ts_utc']}.", ""]
+    return "\n".join(lines)
 
-    # ---- ห้ามใช้ Test Set: ลบทิ้งโดยไม่อ่าน
-    test_dir = root / "test"
-    if test_dir.exists():
-        shutil.rmtree(test_dir)
-        print("[prepare] ลบ test/ แล้ว (ไม่ใช้ Test Set)", file=sys.stderr)
 
-    orig_yaml = root / "data.yaml"
-    meta = read_yaml(orig_yaml)
-    names = meta["names"]
-    if isinstance(names, dict):
-        names = [names[k] for k in sorted(names, key=int)]
-    missing = [c for c in CLASS_KEYS if c not in names]
-    if len(names) != 10 or missing:
-        sys.exit(f"ERROR: data.yaml ควรมี 10 คลาสและมี {list(CLASS_KEYS)} · ได้ {names}")
-    shutil.copy2(orig_yaml, root / "data.roboflow.yaml")
+def prompt_md() -> str:
+    req = build_request("<customer message, stripped, first 500 characters>", model="voc")
+    return "\n".join([
+        "# prompt.md · VoiceOfCustomer", "",
+        "One prompt for everything: training (QLoRA), the Baseline (`model: base`), the trained model "
+        "(`model: voc`), validation, the hidden evaluation set and the serving benchmark. "
+        "Source of truth: `ai/common/prompt.py` (= `web/lib/prompt.ts`).", "",
+        "## System prompt (exact)", "", "```text", SYSTEM_PROMPT, "```", "",
+        "## User message", "",
+        f"The customer message only: whitespace stripped, cut to the first {MAX_TEXT} characters. "
+        "No prefix, no template.", "",
+        "## Expected assistant reply (training target)", "", "```json", '{"label": "neg"}', "```", "",
+        "## Request body (POST /v1/chat/completions through NGINX :8080)", "",
+        "```json", json.dumps(req, ensure_ascii=False, indent=2), "```", "",
+        f"`max_tokens` = {MAX_TOKENS} · `temperature` = 0 · confidence = exp(sum of the logprobs of the `label` "
+        "value tokens), never printed by the model.", "",
+    ])
 
-    st = {}
-    for split in ("train", "valid"):
-        img_dir = root / split / "images"
-        if not img_dir.is_dir():
-            sys.exit(f"ERROR: ไม่พบ {img_dir}")
-        st[split] = split_stats(img_dir, names)
-        if st[split]["n"] != EXPECTED[split]:
-            sys.exit(f"ERROR: {split} มี {st[split]['n']} ภาพ แต่โจทย์กำหนด {EXPECTED[split]}")
-        print(f"[prepare] {split}: {st[split]['n']} ภาพ ✓", file=sys.stderr)
 
-    # ---- data.yaml ที่ใช้เทรน: train/val เท่านั้น ชื่อคลาสตามเดิม
-    data_yaml = {"path": str(root), "train": "train/images", "val": "valid/images",
-                 "nc": len(names), "names": names}
-    # JSON scalar/flow list เป็น YAML ที่ถูกต้อง → ไม่ต้องพึ่ง PyYAML
-    text = (f"# tag: {tag} · {PROJECT} v{VERSION} · CC BY 4.0 · ไม่มี test (ห้ามใช้ Test Set)\n"
-            + "".join(f"{k}: {json.dumps(v, ensure_ascii=False)}\n" for k, v in data_yaml.items()))
-    (root / "data.yaml").write_text(text, encoding="utf-8")
-    args.results.mkdir(parents=True, exist_ok=True)
-    (args.results / "data.yaml").write_text(text, encoding="utf-8")
-    yaml_sha = hashlib.sha256(text.encode()).hexdigest()
+# ---------------------------------------------------------------- main
+def main(argv: list[str] | None = None) -> None:
+    res = default_results_dir() / "train"
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, default=res, help=f"results folder (default {res})")
+    ap.add_argument("--data-dir", type=Path, default=default_data_dir(), help="where train.jsonl / val.jsonl go")
+    ap.add_argument("--cache", type=Path, default=None, help="parquet download folder (default <data-dir>/raw)")
+    ap.add_argument("--revision", default="main", help="dataset revision on the Hub")
+    ap.add_argument("--hidden-dir", type=Path, default=None, help="hidden_eval/ (<id>.txt + manifest.csv) for K6")
+    ap.add_argument("--train-parquet", type=Path, default=None, help="local train parquet (skip the download)")
+    ap.add_argument("--val-parquet", type=Path, default=None, help="local validation parquet (skip the download)")
+    args = ap.parse_args(argv)
 
-    # ---- split.json
-    tr_sha = {e["sha256"] for e in st["train"]["entries"]}
-    dup = sum(e["sha256"] in tr_sha for e in st["valid"]["entries"])
-    overlap = None
-    if args.hidden_manifest.exists():
-        with args.hidden_manifest.open(encoding="utf-8") as f:
-            hidden = {r["sha256"].strip().lower() for r in csv.DictReader(f)}
-        mine = tr_sha | {e["sha256"] for e in st["valid"]["entries"]}
-        overlap = len(mine & hidden)
-        if overlap:
-            print(f"WARNING: {overlap} ภาพใน train/val ซ้ำกับชุดวัดผลลับ (K6)", file=sys.stderr)
-    split = {"tag": tag, "dataset": f"{WORKSPACE}/{PROJECT}/{VERSION}",
-             "train": st["train"]["entries"], "val": st["valid"]["entries"]}
-    (args.results / "split.json").write_text(json.dumps(split, ensure_ascii=False, indent=1) + "\n",
-                                             encoding="utf-8")
-    write_data_card(args.results / "DATA-CARD.md", tag, seed, names, {"train": st["train"], "valid": st["valid"]},
-                    yaml_sha, dup, overlap, args.format)
-    print(f"[prepare] เสร็จ · data.yaml → {root / 'data.yaml'} · ผล → {args.results} "
-          f"(split.json · DATA-CARD.md · data.yaml) · val บวกจริง {st['valid']['nh_positive']} ภาพ",
-          file=sys.stderr)
+    check_phase("setup")
+    t0 = time.time()
+    args.out.mkdir(parents=True, exist_ok=True)
+    args.data_dir.mkdir(parents=True, exist_ok=True)
+    if args.train_parquet and args.val_parquet:
+        paths = {"train": args.train_parquet, "validation": args.val_parquet}
+        revision = "local-file"
+    else:
+        paths = download_parquet(args.cache or args.data_dir / "raw", args.revision)
+        revision = resolve_revision(args.revision)
+
+    data = {}
+    for split in ("train", "validation"):
+        texts, cats = read_parquet(paths[split])
+        if len(texts) != SPLIT_SIZE[split]:
+            sys.exit(f"ERROR: {split} has {len(texts)} rows, expected {SPLIT_SIZE[split]}")
+        data[split] = (texts, cats)
+    train = build_items("train", *data["train"], select_rows(SPLIT_SIZE["train"], PICK["train"]))
+    val = build_items("validation", *data["validation"], select_rows(SPLIT_SIZE["validation"], PICK["validation"]))
+    dup = duplicate_report(train, val, hidden_hashes(args.hidden_dir))
+
+    keep = ("id", "row", "label", "text", "sha256")
+    write_jsonl(args.data_dir / "train.jsonl", [{k: it[k] for k in keep} for it in train])
+    write_jsonl(args.data_dir / "val.jsonl", [{k: it[k] for k in keep} for it in val])
+    meta = {"revision": revision, "n_train_split": len(data["train"][0]), "n_val_split": len(data["validation"][0]),
+            "ts_utc": ts_utc()}
+    split = build_split(train, val, extra={"dataset_revision": revision,
+                                           "counts": {"train": dict(Counter(it["label"] for it in train)),
+                                                      "val": dict(Counter(it["label"] for it in val))}})
+    verify_split(split)
+    (args.out / "split.json").write_text(json.dumps(split, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (args.out / "DATA-CARD.md").write_text(data_card(train, val, dup, meta), encoding="utf-8")
+    (args.out / "prompt.md").write_text(prompt_md(), encoding="utf-8")
+
+    n_hidden = len(dup["train_in_hidden"]) + len(dup["val_in_hidden"])
+    print(f"train {len(train)} · val {len(val)} · SEED {SEED} · {time.time() - t0:.1f} s → {args.out}/split.json, "
+          f"DATA-CARD.md, prompt.md · data → {args.data_dir}", flush=True)
+    if dup["hidden_checked"] and n_hidden:
+        print(f"WARNING: {n_hidden} selected rows have the same text as the hidden set (listed in DATA-CARD.md, "
+              "not removed)", file=sys.stderr)
 
 
 if __name__ == "__main__":

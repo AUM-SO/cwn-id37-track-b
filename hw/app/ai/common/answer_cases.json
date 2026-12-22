@@ -1,0 +1,2028 @@
+{
+ "description": "Shared cases for web/lib/answer.ts answerFromCompletion and ai/common/answer.py answer_from_completion (DESIGN §5 steps 1-4).",
+ "cases": [
+  {
+   "name": "design_example",
+   "note": "DESIGN §5 example: one label token",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.0726,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [
+     {
+      "token": "neg",
+      "logprob": -0.0726
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 92
+   }
+  },
+  {
+   "name": "token_spans_quote",
+   "note": "label tokens carry the quotes: ' \"ne' + 'g\"}' both overlap the value",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.01,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.01,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.01,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"ne",
+         "logprob": -0.2,
+         "top_logprobs": []
+        },
+        {
+         "token": "g\"}",
+         "logprob": -0.1,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 5,
+     "total_tokens": 125
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [
+     {
+      "token": " \"ne",
+      "logprob": -0.2
+     },
+     {
+      "token": "g\"}",
+      "logprob": -0.1
+     }
+    ],
+    "completion_tokens": 5
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 74
+   }
+  },
+  {
+   "name": "multi_token_label",
+   "note": "label split into 2 tokens: logprobs are summed",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"pos\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "p",
+         "logprob": -0.05,
+         "top_logprobs": []
+        },
+        {
+         "token": "os",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 8,
+     "total_tokens": 128
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"pos\"}",
+    "logprobs": [
+     {
+      "token": "p",
+      "logprob": -0.05
+     },
+     {
+      "token": "os",
+      "logprob": -0.1
+     }
+    ],
+    "completion_tokens": 8
+   },
+   "answer": {
+    "label": "pos",
+    "conf_pct": 86
+   }
+  },
+  {
+   "name": "prefix_token_ends_at_span",
+   "note": "a token ending exactly where the value starts does not overlap",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"q\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"",
+         "logprob": -0.01,
+         "top_logprobs": []
+        },
+        {
+         "token": "q",
+         "logprob": -0.6,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.01,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 3,
+     "total_tokens": 123
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"q\"}",
+    "logprobs": [
+     {
+      "token": "q",
+      "logprob": -0.6
+     }
+    ],
+    "completion_tokens": 3
+   },
+   "answer": {
+    "label": "q",
+    "conf_pct": 54
+   }
+  },
+  {
+   "name": "whole_json_one_token",
+   "note": "one token covering everything",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neu\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"neu\"}",
+         "logprob": -0.4,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 1,
+     "total_tokens": 121
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neu\"}",
+    "logprobs": [
+     {
+      "token": "{\"label\": \"neu\"}",
+      "logprob": -0.4
+     }
+    ],
+    "completion_tokens": 1
+   },
+   "answer": {
+    "label": "neu",
+    "conf_pct": 67
+   }
+  },
+  {
+   "name": "label_outside_list",
+   "note": "label kept as-is (R4 makes it INVALID later)",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"xx\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "xx",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"xx\"}",
+    "logprobs": [
+     {
+      "token": "xx",
+      "logprob": -0.1
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "xx",
+    "conf_pct": 90
+   }
+  },
+  {
+   "name": "label_case_and_spaces",
+   "note": "value ' NEG ' → 'neg'; token ' \"}' starts inside the value (trailing space)",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \" NEG \"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": " NEG",
+         "logprob": -0.02,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"}",
+         "logprob": -0.03,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 3,
+     "total_tokens": 123
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \" NEG \"}",
+    "logprobs": [
+     {
+      "token": " NEG",
+      "logprob": -0.02
+     },
+     {
+      "token": " \"}",
+      "logprob": -0.03
+     }
+    ],
+    "completion_tokens": 3
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 95
+   }
+  },
+  {
+   "name": "code_fence",
+   "note": "one surrounding ```json fence is tolerated; fence tokens are not counted",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "```json\n{\"label\": \"q\"}\n```"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "```",
+         "logprob": -0.5,
+         "top_logprobs": []
+        },
+        {
+         "token": "json",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\n",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "{\"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "q",
+         "logprob": -0.2,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\n",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "```",
+         "logprob": -0.3,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 11,
+     "total_tokens": 131
+    }
+   },
+   "raw": {
+    "text": "```json\n{\"label\": \"q\"}\n```",
+    "logprobs": [
+     {
+      "token": "q",
+      "logprob": -0.2
+     }
+    ],
+    "completion_tokens": 11
+   },
+   "answer": {
+    "label": "q",
+    "conf_pct": 81
+   }
+  },
+  {
+   "name": "code_fence_unclosed",
+   "note": "opening fence only → not JSON",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "```json\n{\"label\": \"q\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "```",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "json",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\n",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "{\"label\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "q",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 6,
+     "total_tokens": 126
+    }
+   },
+   "raw": {
+    "text": "```json\n{\"label\": \"q\"}",
+    "logprobs": [],
+    "completion_tokens": 6
+   },
+   "answer": null
+  },
+  {
+   "name": "whitespace_around_json",
+   "note": "leading/trailing whitespace is ignored",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "\n {\"label\":\"neu\"} \n"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "\n",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": " {\"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":\"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "neu",
+         "logprob": -0.3,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": " \n",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "\n {\"label\":\"neu\"} \n",
+    "logprobs": [
+     {
+      "token": "neu",
+      "logprob": -0.3
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neu",
+    "conf_pct": 74
+   }
+  },
+  {
+   "name": "extra_keys",
+   "note": "other keys are allowed",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"pos\", \"reason\": \"fast\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "pos",
+         "logprob": -0.01,
+         "top_logprobs": []
+        },
+        {
+         "token": "\", \"reason\": \"fast\"}",
+         "logprob": -0.5,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 4,
+     "total_tokens": 124
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"pos\", \"reason\": \"fast\"}",
+    "logprobs": [
+     {
+      "token": "pos",
+      "logprob": -0.01
+     }
+    ],
+    "completion_tokens": 4
+   },
+   "answer": {
+    "label": "pos",
+    "conf_pct": 99
+   }
+  },
+  {
+   "name": "broken_json",
+   "note": "unterminated object → answer null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\""
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 6,
+     "total_tokens": 126
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"",
+    "logprobs": [],
+    "completion_tokens": 6
+   },
+   "answer": null
+  },
+  {
+   "name": "trailing_text",
+   "note": "more than one JSON value / text after it → null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"} thanks"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " thanks",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 8,
+     "total_tokens": 128
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"} thanks",
+    "logprobs": [],
+    "completion_tokens": 8
+   },
+   "answer": null
+  },
+  {
+   "name": "label_not_string",
+   "note": "label must be a string",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": 1}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": ",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "1",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 3,
+     "total_tokens": 123
+    }
+   },
+   "raw": {
+    "text": "{\"label\": 1}",
+    "logprobs": [],
+    "completion_tokens": 3
+   },
+   "answer": null
+  },
+  {
+   "name": "json_array",
+   "note": "must be an object",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "[\"neg\"]"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "[\"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"]",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 3,
+     "total_tokens": 123
+    }
+   },
+   "raw": {
+    "text": "[\"neg\"]",
+    "logprobs": [],
+    "completion_tokens": 3
+   },
+   "answer": null
+  },
+  {
+   "name": "missing_label",
+   "note": "no label key",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"sentiment\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"sentiment\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 3,
+     "total_tokens": 123
+    }
+   },
+   "raw": {
+    "text": "{\"sentiment\": \"neg\"}",
+    "logprobs": [],
+    "completion_tokens": 3
+   },
+   "answer": null
+  },
+  {
+   "name": "nan_constant",
+   "note": "NaN is not JSON (JSON.parse rejects it; Python must too)",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\", \"x\": NaN}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\", \"x\": NaN}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 3,
+     "total_tokens": 123
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\", \"x\": NaN}",
+    "logprobs": [],
+    "completion_tokens": 3
+   },
+   "answer": null
+  },
+  {
+   "name": "empty_label",
+   "note": "empty value → no overlapping token → null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 2,
+     "total_tokens": 122
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"\"}",
+    "logprobs": [],
+    "completion_tokens": 2
+   },
+   "answer": null
+  },
+  {
+   "name": "logprobs_missing",
+   "note": "choices[0].logprobs = null → null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": null
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 6,
+     "total_tokens": 126
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [],
+    "completion_tokens": 6
+   },
+   "answer": null
+  },
+  {
+   "name": "logprobs_empty",
+   "note": "logprobs.content = [] → null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": []
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 6,
+     "total_tokens": 126
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [],
+    "completion_tokens": 6
+   },
+   "answer": null
+  },
+  {
+   "name": "logprobs_unrelated",
+   "note": "tokens do not contain the label value → null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "Hello",
+         "logprob": -0.1,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 1,
+     "total_tokens": 121
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [],
+    "completion_tokens": 1
+   },
+   "answer": null
+  },
+  {
+   "name": "logprob_not_number",
+   "note": "malformed token entry → null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": "-0.1",
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [],
+    "completion_tokens": 7
+   },
+   "answer": null
+  },
+  {
+   "name": "conf_100",
+   "note": "logprob 0 → 100",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"pos\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "pos",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"pos\"}",
+    "logprobs": [
+     {
+      "token": "pos",
+      "logprob": 0.0
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "pos",
+    "conf_pct": 100
+   }
+  },
+  {
+   "name": "conf_clamp_high",
+   "note": "positive logprob sum is clamped to 100",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"pos\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "pos",
+         "logprob": 0.05,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"pos\"}",
+    "logprobs": [
+     {
+      "token": "pos",
+      "logprob": 0.05
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "pos",
+    "conf_pct": 100
+   }
+  },
+  {
+   "name": "conf_floor_zero",
+   "note": "very low confidence → 0",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neu\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neu",
+         "logprob": -10.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neu\"}",
+    "logprobs": [
+     {
+      "token": "neu",
+      "logprob": -10.0
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neu",
+    "conf_pct": 0
+   }
+  },
+  {
+   "name": "conf_boundary_80",
+   "note": "logprob = ln(0.8) → exactly 80 (floor guarded against exp() rounding)",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.2231435513142097,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [
+     {
+      "token": "neg",
+      "logprob": -0.2231435513142097
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 80
+   }
+  },
+  {
+   "name": "conf_boundary_79",
+   "note": "logprob = ln(0.79) → exactly 79 (floor guarded against exp() rounding)",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.23572233352106983,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [
+     {
+      "token": "neg",
+      "logprob": -0.23572233352106983
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 79
+   }
+  },
+  {
+   "name": "conf_boundary_50",
+   "note": "logprob = ln(0.5) → exactly 50 (floor guarded against exp() rounding)",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.6931471805599453,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [
+     {
+      "token": "neg",
+      "logprob": -0.6931471805599453
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 50
+   }
+  },
+  {
+   "name": "conf_boundary_49",
+   "note": "logprob = ln(0.49) → exactly 49 (floor guarded against exp() rounding)",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"neg\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "neg",
+         "logprob": -0.7133498878774648,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 7,
+     "total_tokens": 127
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [
+     {
+      "token": "neg",
+      "logprob": -0.7133498878774648
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 49
+   }
+  },
+  {
+   "name": "thai_label",
+   "note": "non-ASCII value, 2 tokens",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"ลบ\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "ล",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "บ",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 4,
+     "total_tokens": 124
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"ลบ\"}",
+    "logprobs": [
+     {
+      "token": "ล",
+      "logprob": -0.1
+     },
+     {
+      "token": "บ",
+      "logprob": -0.1
+     }
+    ],
+    "completion_tokens": 4
+   },
+   "answer": {
+    "label": "ลบ",
+    "conf_pct": 81
+   }
+  },
+  {
+   "name": "escaped_quote_label",
+   "note": "escaped quote inside the value",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"a\\\"b\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"label\": \"",
+         "logprob": 0.0,
+         "top_logprobs": []
+        },
+        {
+         "token": "a\\\"b",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": 0.0,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 120,
+     "completion_tokens": 3,
+     "total_tokens": 123
+    }
+   },
+   "raw": {
+    "text": "{\"label\": \"a\\\"b\"}",
+    "logprobs": [
+     {
+      "token": "a\\\"b",
+      "logprob": -0.1
+     }
+    ],
+    "completion_tokens": 3
+   },
+   "answer": {
+    "label": "a\"b",
+    "conf_pct": 90
+   }
+  },
+  {
+   "name": "usage_missing",
+   "note": "no usage → completion_tokens null",
+   "body": {
+    "id": "chatcmpl-test",
+    "model": "voc",
+    "choices": [
+     {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+       "role": "assistant",
+       "content": "{\"label\": \"q\"}"
+      },
+      "logprobs": {
+       "content": [
+        {
+         "token": "{\"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "label",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "\":",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": " \"",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        },
+        {
+         "token": "q",
+         "logprob": -0.1,
+         "top_logprobs": []
+        },
+        {
+         "token": "\"}",
+         "logprob": -0.0001,
+         "top_logprobs": []
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "raw": {
+    "text": "{\"label\": \"q\"}",
+    "logprobs": [
+     {
+      "token": "q",
+      "logprob": -0.1
+     }
+    ],
+    "completion_tokens": null
+   },
+   "answer": {
+    "label": "q",
+    "conf_pct": 90
+   }
+  },
+  {
+   "name": "body_as_string",
+   "note": "body given as JSON text",
+   "body": "{\"id\": \"chatcmpl-test\", \"model\": \"voc\", \"choices\": [{\"index\": 0, \"finish_reason\": \"stop\", \"message\": {\"role\": \"assistant\", \"content\": \"{\\\"label\\\": \\\"neg\\\"}\"}, \"logprobs\": {\"content\": [{\"token\": \"{\\\"\", \"logprob\": -0.0001, \"top_logprobs\": []}, {\"token\": \"label\", \"logprob\": -0.0001, \"top_logprobs\": []}, {\"token\": \"\\\":\", \"logprob\": -0.0001, \"top_logprobs\": []}, {\"token\": \" \\\"\", \"logprob\": -0.0001, \"top_logprobs\": []}, {\"token\": \"neg\", \"logprob\": -0.0726, \"top_logprobs\": []}, {\"token\": \"\\\"}\", \"logprob\": -0.0001, \"top_logprobs\": []}]}}], \"usage\": {\"prompt_tokens\": 120, \"completion_tokens\": 7, \"total_tokens\": 127}}",
+   "raw": {
+    "text": "{\"label\": \"neg\"}",
+    "logprobs": [
+     {
+      "token": "neg",
+      "logprob": -0.0726
+     }
+    ],
+    "completion_tokens": 7
+   },
+   "answer": {
+    "label": "neg",
+    "conf_pct": 92
+   }
+  },
+  {
+   "name": "no_choices",
+   "note": "empty body → everything null",
+   "body": {},
+   "raw": {
+    "text": null,
+    "logprobs": [],
+    "completion_tokens": null
+   },
+   "answer": null
+  },
+  {
+   "name": "content_null",
+   "note": "message.content = null → null",
+   "body": {
+    "choices": [
+     {
+      "message": {
+       "role": "assistant",
+       "content": null
+      },
+      "logprobs": null
+     }
+    ],
+    "usage": {
+     "completion_tokens": 0
+    }
+   },
+   "raw": {
+    "text": null,
+    "logprobs": [],
+    "completion_tokens": 0
+   },
+   "answer": null
+  },
+  {
+   "name": "not_an_object",
+   "note": "body is not an object",
+   "body": "<html>502 Bad Gateway</html>",
+   "raw": {
+    "text": null,
+    "logprobs": [],
+    "completion_tokens": null
+   },
+   "answer": null
+  }
+ ]
+}

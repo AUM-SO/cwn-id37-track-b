@@ -1,5 +1,6 @@
-// SiteGate · Live Training Dashboard · polls /api/state every 2 s (nvidia-smi is refreshed <= every 5 s as required)
-// window.hwSetVast(dataUrl, isoUtc) is called by capture.js with the latest blurred Vast.ai screenshot.
+// VoiceOfCustomer · Live Training Dashboard (track B) · polls /api/state every 2 s (nvidia-smi refreshed <= every 5 s)
+// capture.js calls window.hwSetVast(dataUrl, isoUtc) with the latest blurred Vast.ai screenshot and
+// window.hwSetCapture(stats) with the timelapse counters (frames · copied · pending · LATE · FAILED).
 "use strict";
 const POLL_MS = 2000;
 const COLORS = { s1: "#3987e5", s2: "#d95926", s3: "#199e70", critical: "#d03b3b", good: "#0ca30c" };
@@ -105,16 +106,17 @@ function renderGpus(gpus, utc) {
 function renderTrain(t) {
   const L = t.last || {};
   $("train-last").textContent = L.step !== null && L.step !== undefined
-    ? `step ${L.step} · epoch ${L.epoch} · loss ${fmt(L.train_loss)} · lr ${fmt(L.lr, 5)}` : "train-log.csv not started";
+    ? `${(L.ts_utc || "").slice(11, 19)} · step ${L.step} · epoch ${fmt(L.epoch, 2)} · loss ${fmt(L.train_loss, 4)} · lr ${L.lr === null ? "-" : Number(L.lr).toExponential(2)}`
+    : "train-log.csv not started";
   const val = t.val || [];
   lineChart($("loss"), [
     { name: "train loss", label: "train", color: COLORS.s1, pts: t.train || [] },
     { name: "val loss", label: "val", color: COLORS.s2, pts: val.map((v) => [v[0], v[2]]), markers: true },
   ], { xname: "step", right: 74, empty: "waiting for train-log.csv" });
   lineChart($("metric"), [
-    { name: "val mAP50", label: "mAP50", color: COLORS.s3, pts: val.map((v) => [v[1], v[3]]), markers: true },
-  ], { ymin: 0, ymax: 1, xname: "epoch", right: 84, empty: "waiting for val-log.csv",
-       yfmt: (v) => String(v) });
+    { name: "val macro_f1", label: "macro_f1", color: COLORS.s3, pts: val.map((v) => [v[1], v[3]]), markers: true },
+  ], { ymin: 0, ymax: 1, xname: "epoch", right: 96, empty: "waiting for val-log.csv",
+       yfmt: (v) => String(v), xtickValues: val.length ? [...new Set(val.map((v) => v[1]))] : undefined });
 }
 
 function renderEval(e) {
@@ -139,9 +141,11 @@ function renderEval(e) {
   const list = [...ups].sort();
   const t = $("ups");
   if (!list.length) { t.innerHTML = `<tr><td class="muted">no answers yet</td></tr>`; return; }
-  const short = (u) => u.replace("127.0.0.1:", "");
-  t.innerHTML = `<tr><th>file</th>${list.map((u) => `<th>${short(u)}</th>`).join("")}</tr>` +
-    ["baseline", "trained"].map((k) => `<tr><td>${k}</td>${list.map((u) => `<td>${e[k] ? (e[k].per_upstream[u] || 0) : "-"}</td>`).join("")}</tr>`).join("");
+  const short = (u) => u.replace("127.0.0.1:", ":");
+  const labs = ["pos", "neu", "neg", "q", "other"];
+  t.innerHTML = `<tr><th>file</th>${list.map((u) => `<th>${short(u)}</th>`).join("")}${labs.map((l, i) => `<th class="${i ? "" : "sep"}">${l}</th>`).join("")}</tr>` +
+    ["baseline", "trained"].map((k) => `<tr><td>${k}</td>${list.map((u) => `<td>${e[k] ? (e[k].per_upstream[u] || 0) : "-"}</td>`).join("")}` +
+      `${labs.map((l, i) => `<td class="${i ? "" : "sep"}">${e[k] && e[k].labels ? e[k].labels[l] : "-"}</td>`).join("")}</tr>`).join("");
 }
 
 async function poll() {
@@ -153,6 +157,7 @@ async function poll() {
     $("nonce").textContent = s.nonce || "-";
     $("sha").textContent = s.evidence_sha || "-";
     $("phase").textContent = s.phase || "-";
+    $("demo").hidden = !s.demo;
     renderGpus(s.gpus || [], s.utc);
     renderTrain(s.train || {});
     renderEval(s.eval || {});
@@ -173,6 +178,15 @@ window.hwSetVast = function (dataUrl, isoUtc) {
   img.style.display = "block";
   $("vast-empty").style.display = "none";
   $("vast-ts").textContent = `captured ${isoUtc.slice(11, 19)} UTC · email / balance / API key blurred`;
+};
+
+window.hwSetCapture = function (c) {
+  const bad = (c.late || 0) + (c.failed || 0);
+  const box = $("cap-status");
+  box.className = `capline${bad ? " bad" : ""}`;
+  box.innerHTML = `timelapse <b>${c.phase}</b> · frames <b>${c.frames}</b> · copied <b>${c.copied}</b> · pending ${c.pending}` +
+    ` · <span class="${c.late ? "warn" : ""}">${c.late ? "⚠ " : ""}late ${c.late}</span> · <span class="${c.failed ? "warn" : ""}">${c.failed ? "⚠ " : ""}failed ${c.failed}</span>` +
+    ` · skipped slots ${c.skipped}` + (c.vast_age_s !== null && c.vast_age_s !== undefined ? ` · Vast.ai picture ${c.vast_age_s}s old` : "");
 };
 
 tick();

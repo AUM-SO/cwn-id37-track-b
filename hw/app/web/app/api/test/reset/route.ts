@@ -1,5 +1,3 @@
-import { rm } from 'node:fs/promises';
-import path from 'node:path';
 import { tx } from '@/lib/db';
 import { resetDispatcherState, setPaused } from '@/dispatcher';
 import { testApiAllowed } from '@/lib/testApi';
@@ -28,6 +26,5 @@ export async function POST(req: Request) {
   }
   await resetDispatcherState();
   await setPaused(false);
-  await rm(process.env.UPLOAD_DIR || path.join(process.cwd(), 'data', 'uploads'), { recursive: true, force: true }).catch(() => {});
   return Response.json({ ok: true });
 }

@@ -15,7 +15,10 @@ export default async function TelemetryPage() {
   return (
     <Shell user={user} current="/telemetry" title="สถานะระบบ">
       <meta httpEquiv="refresh" content="3" />
-      <p>งานค้าง: <b data-testid="telemetry-pending" data-count={t.pending}>{t.pending}</b> · dispatcher {t.paused ? 'หยุดชั่วคราว' : 'ทำงาน'}</p>
+      <p>
+        รายการปกติที่ค้าง (QUEUED + PROCESSING): <b data-testid="telemetry-pending" data-count={t.pendingNormal}>{t.pendingNormal}</b>
+        {' '}· ด่วนที่ค้าง {t.pendingUrgent} · dispatcher {t.paused ? 'หยุดชั่วคราว' : 'ทำงาน'}
+      </p>
       <table className="sg-tbl">
         <thead><tr><th>upstream</th><th>สถานะ</th><th>จำนวนที่ตอบ</th></tr></thead>
         <tbody>

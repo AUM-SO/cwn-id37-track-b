@@ -1,4 +1,4 @@
-/* SiteGate Live Training Dashboard · dark theme, exactly 1280 x 720
+/* VoiceOfCustomer Live Training Dashboard (track B) · dark theme, exactly 1280 x 720
    Colors: reference dark palette (dataviz) · categorical slot 1 blue / slot 2 orange (validated on #1a1a19:
    CVD dE 26.8, contrast >= 3:1) · single-series metric = slot 3 aqua · status critical only for errors (+ icon). */
 :root {
@@ -34,10 +34,17 @@ section { background: var(--surface-1); border-radius: 6px; padding: 8px 12px; o
 h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
 h2 .sub { font-size: 11px; }
 .chart-title { color: var(--text-secondary); font-size: 11px; margin: 4px 0 2px; }
-.shot { height: 290px; display: flex; align-items: center; justify-content: center; background: var(--page);
+.shot { height: 266px; display: flex; align-items: center; justify-content: center; background: var(--page);
         border-radius: 4px; overflow: hidden; }
 .shot img { max-width: 100%; max-height: 100%; display: none; }
 .empty { color: var(--muted); }
+.capline { margin-top: 5px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden;
+           text-overflow: ellipsis; }
+.capline b { color: var(--text-primary); }
+.capline .warn { color: var(--text-primary); font-weight: 600; }
+.capline.bad { border-left: 3px solid var(--critical); padding-left: 6px; }
+.demo { margin-left: 10px; padding: 1px 6px; border: 1px solid var(--critical); border-radius: 4px; font-size: 11px;
+        color: var(--text-primary); }
 /* GPU rows */
 .gpu { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 10px; align-items: center; margin: 4px 0 6px; }
 .gpu .name { color: var(--text-secondary); font-size: 12px; }
@@ -68,4 +75,5 @@ svg.chart .nodata { fill: var(--muted); font-size: 12px; }
 table.ups { border-collapse: collapse; width: 100%; font-size: 11px; margin-top: 2px; }
 table.ups th, table.ups td { padding: 3px 4px; text-align: right; border-bottom: 1px solid var(--grid); }
 table.ups th { color: var(--muted); font-weight: 500; }
+table.ups .sep { border-left: 1px solid var(--axis); }
 table.ups td:first-child, table.ups th:first-child { text-align: left; color: var(--text-secondary); }

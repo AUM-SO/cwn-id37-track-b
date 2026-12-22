@@ -62,7 +62,8 @@
 | TC-G6-2 | ค้าง 170 แล้วส่ง 30 (200) | รับ | BR-G6 |
 | TC-G6-3 | ค้าง 171 แล้วส่ง 30 (201) | 429 · `Retry-After: 60` · `submit-error` | BR-G6 |
 | TC-G6-4 | ค้างครบ 200 แล้วส่งด่วน 1 | รับ | BR-G6 |
-| TC-G6-5 | ค้างปกติ 180 และด่วน 5 แล้วส่ง 29 (209) | 429 · `Retry-After: 120` · ด่วนไม่ถูกนับ | BR-G6 |
+| TC-G6-5 | หยุด Dispatcher · ค้างปกติ 170 และด่วน 5 แล้วส่งปกติ 30 (เว็บที่นับด่วนใน P จะได้ 205) | รับ (201) | BR-G6 |
+| TC-G6-6 | ค้างปกติ 180 แล้วส่ง 29 (209) | 429 · `Retry-After: 120` · `submit-error` บอกนาที | BR-G6 |
 | TC-G8-1 | `reviewer1` แก้ `ALERT` ด้วยเหตุผล `sarcasm 1` (9) | `override-error` · สถานะยัง `ALERT` | BR-G8 · FR-09 |
 | TC-G8-2 | เหตุผล `sarcasm 12` (10) | สถานะ `OK` · `data-original-status="ALERT"` | BR-G8 · FR-09 |
 | TC-G8-3 | เหตุผล `sarcasm 123` (11) | สถานะ `OK` · สถานะเดิมยังอยู่ | BR-G8 · FR-09 |
@@ -73,6 +74,8 @@
 | TC-G9-3 | `INVALID` 2 อย่างเดียว | `NA` · `data-n-invalid="2"` | BR-G9 |
 | TC-G9-4 | OK 1 + ALERT 1 แล้วแก้ `ALERT` เป็น `OK` | `100.0` | BR-G9 |
 | TC-G9-5 | OK 1 + ALERT 15 (6.25%) | `6.3` (ปัดครึ่งขึ้น) | BR-G9 |
+| TC-G9-6 | `staff1` ส่ง OK 3 + WARN 1 + ALERT 1 + INVALID 1 + ERROR 1 (`poison`) | `total=7` `n-warn=1` `n-error=1` `n-invalid=1` · `60.0` ไม่แดง (สูตรลืม WARN ได้ 75.0 · นับ ERROR ได้ 50.0) | BR-G9 |
+| TC-G9-7 | `staff1` ส่ง OK 3 + ALERT 2 · `staff2` ส่ง OK 4 + ALERT 3 + INVALID 2 · `reviewer1` เปิด `/report` และ CSV | U1 `60.0` ไม่แดง · U2 `57.1` แดง · CSV 2 แถวตรง (รวมกันผิดได้ 58.3) | BR-G9 · BR-G10 · FR-10 |
 | TC-G10-1 | OK 82 + ALERT 55 | `59.9` · แดง | BR-G10 |
 | TC-G10-2 | OK 83 + ALERT 55 | `60.1` · ไม่แดง | BR-G10 |
 | TC-G11-1 | OK 5 + ALERT 3 + INVALID 1 แล้วดาวน์โหลด CSV | หัวคอลัมน์ตรง · ตัวเลขตรงกับ `report-row` · `62.5` | BR-G11 |
@@ -85,13 +88,14 @@
 | TC-LB-1 | ส่ง 30 ข้อความ | `upstream-row` 2 แถว `data-count` > 0 ทั้งคู่ | FR-05 · FR-11 |
 | TC-FO-1 | หยุด `mock-ai-1` รอ 10 วินาที ส่ง 20 ข้อความ | ไม่มี `ERROR` | NFR-06 |
 | TC-STAMP-1 | เปิดทุกหน้า | `build-stamp` มีป้ายเครื่อง · `mock` · เวลา UTC | FR-12 |
+| TC-BATCH-1 | ส่งชุด 17 ข้อความของหัวข้อ 2.1 ขณะหยุด Dispatcher แล้วเปิด | `data-item` 1…17 ไม่ซ้ำ · ขณะหยุด `QUEUED` และ `data-seq` ว่าง · หลังเปิดสถานะของแถว k ตรงกับบรรทัด k ทุกแถว · `data-unit="U1"` · `data-urgent="false"` | FR-04 · FR-06 |
 | TC-RES-1 | ส่ง 30 ข้อความ 11 ชุด | 330 แถวในหน้าเดียว ใหม่อยู่บน | FR-08 |
 | TC-RES-2 | `reviewer1` เปิด `/results?sort=priority` | `ALERT` → `WARN` → ที่เหลือ | FR-08 |
 | TC-RES-3 | ส่งข้อความที่มีแท็ก HTML | แสดงเป็นตัวอักษร ไม่ถูกรัน | FR-08 |
 | TC-PRIV-1 | ส่งข้อความมีชื่อและเบอร์ · `admin1` เปิด `/telemetry` | ไม่พบข้อความลูกค้าในหน้า | FR-11 · NFR-09 |
 | TC-KEY-1 | เรียก NGINX โดยไม่มี key และ key ผิด | 401 ทั้งคู่ | NFR-09 |
 
-รวม **67 Test Case**
+รวม **71 Test Case** (เพิ่ม TC-G6-5 ใหม่ · TC-G6-6 · TC-G9-6 · TC-G9-7 · TC-BATCH-1 หลังการตรวจไขว้ ดู `PLAN-REVIEW.md`)
 
 ## 3. Traceability (FR · BR → Test Case)
 
@@ -100,13 +104,13 @@
 | FR-01 | TC-AUTH-1 · TC-AUTH-2 |
 | FR-02 | TC-R1-1 · TC-G1-1…4 · TC-G3-1…3 |
 | FR-03 | TC-G1-3 · TC-G1-4 · TC-G2-3 · TC-G2-4 · TC-G3-3 · TC-G6-3 |
-| FR-04 | TC-G1-1 · TC-G1-2 |
+| FR-04 | TC-G1-1 · TC-G1-2 · TC-BATCH-1 |
 | FR-05 | TC-LB-1 · TC-G4-1 |
-| FR-06 | TC-R1-1…3 · TC-R2-1…2 · TC-R3-1…6 · TC-R4-1…4 · TC-PRI-1 |
+| FR-06 | TC-BATCH-1 · TC-R1-1…3 · TC-R2-1…2 · TC-R3-1…6 · TC-R4-1…4 · TC-PRI-1 |
 | FR-07 | TC-G5-1 · TC-G5-2 |
 | FR-08 | TC-RES-1…3 · TC-G12-1 |
 | FR-09 | TC-G8-1…5 · TC-G9-4 · TC-G12-5 · TC-G12-6 |
-| FR-10 | TC-G9-1…5 · TC-G10-1…2 · TC-G11-1 |
+| FR-10 | TC-G9-1…7 · TC-G10-1…2 · TC-G11-1 |
 | FR-11 | TC-LB-1 · TC-G12-3 · TC-PRIV-1 |
 | FR-12 | TC-STAMP-1 |
 | FR-13 | TC-G4-1 · TC-G6-1…5 (dispatcher) · ทุกข้อ (reset) |
@@ -118,10 +122,10 @@
 | BR-G3 | TC-G3-1…3 |
 | BR-G4 | TC-G4-1 |
 | BR-G5 | TC-G5-1 · TC-G5-2 |
-| BR-G6 | TC-G6-1…5 |
+| BR-G6 | TC-G6-1…6 |
 | BR-G7 | TC-PRI-1 · TC-R4-4 |
 | BR-G8 | TC-G8-1…5 · TC-G12-5 · TC-G12-6 |
-| BR-G9 | TC-G9-1…5 |
+| BR-G9 | TC-G9-1…7 |
 | BR-G10 | TC-G10-1 (59.9) · TC-G9-1 (60.0) · TC-G10-2 (60.1) · TC-G9-2 |
 | BR-G11 | TC-G11-1 |
 | BR-G12 | TC-G12-1…6 · TC-AUTH-1 |
@@ -132,7 +136,7 @@
 
 ## 4. Exit Criteria
 
-1. Test Case ที่ผ่าน ≥ **95%** (อย่างน้อย 64 จาก 67) ในรอบเดียวที่ `BUG_MODE=0` ไม่ retry
+1. Test Case ที่ผ่าน ≥ **95%** (อย่างน้อย 68 จาก 71) ในรอบเดียวที่ `BUG_MODE=0` ไม่ retry
 2. Test Case ขั้นต่ำของโจทย์ 17 ข้อ (หัวข้อ 2.1) ผ่าน **100%**
 3. ข้อที่ไม่ผ่านและจัดเป็น "เว็บผิด" ที่เกี่ยวกับ R1–R4 หรือ G1–G8 = **0 ข้อ**
 4. ทุก Test Case มี GIF ที่เปิดได้ **100%**
