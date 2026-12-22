@@ -24,3 +24,7 @@ R1–R4 of problem 2, G10 red < 60.0, upstreams 8001 / 8002, proxy_buffering off
 ## ระยะ B · B1–B3
 
 แผน: `dagplan.py dag` → `plan` → `export` กับ [`plan/blocks.json`](plan/blocks.json) · พรอมต์ของทุกบล็อกสร้างจากช่อง `title` · `detail` · `done` ในไฟล์นั้น · รันจริงด้วย `team.py run graph.json --workers yolo1,yolo2`
+
+## ระยะ M · C (2026-12-22 · เช่า GPU 1 ครั้ง)
+
+ไม่มีพรอมต์แยกต่อขั้น: Claude Code ทำตามไฟล์โจทย์และ README การบ้านบนเครื่องเช่าด้วยสคริปต์ที่ทีม agent เขียนไว้ (`hw/app/ai/`) · ลำดับ: เปิด recorder เป็นงานแรก → `ai/serve/setup.sh` → `ai/train/prepare_data.py` → ซ้อมเทรนชุดเล็ก (`train.py --smoke`) → เทรนจริง (`train.py --max-minutes 45`) → `cluster.sh start c3` + `eval_val.py` + `run_eval.py` (baseline แล้ว trained) → ต่อเว็บโหมด GPU ส่ง 10 รายการ → `run_load_failover.sh` → ปิดงาน · สิ่งที่แก้ระหว่างทางบนเครื่อง: torchvision ไม่ตรงรุ่นใน venv เทรน · jinja2 เก่า · ไม่มี C compiler ที่ triton ต้องใช้ (`build-essential`) · `cluster.sh status` นับ `VLLM::EngineCore` เป็น process แปลกปลอม (ทำให้ `run_load_failover.sh` หยุดก่อน Failover) และ `kill-gpu1` ไม่เจอ EngineCore (แก้ให้หา descendant ของ replica) แล้วรัน `failover.py` และ `summarize.py` ต่อด้วยมือ

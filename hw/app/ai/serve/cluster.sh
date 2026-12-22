@@ -418,6 +418,14 @@ cmd_kill_gpu() {   # the replica of one GPU + its EngineCore die at the same mom
   port=$(port_of "$g"); other=$(( 1 - g ))
   # the replica (marked HW_REPLICA_PORT) + every vLLM process of this GPU (CUDA_VISIBLE_DEVICES=g, e.g. EngineCore)
   pids=$({ replica_pids "$port"; gpu_vllm_pids "$g"; } | sort -un)
+  # VLLM::EngineCore has no HW_REPLICA_PORT and no CUDA_VISIBLE_DEVICES in its environment: take every descendant of the replica
+  local all="$pids" frontier="$pids" kids p
+  while [ -n "$frontier" ]; do
+    kids=""; for p in $frontier; do kids="$kids $(pgrep -P "$p" 2>/dev/null | tr "\n" " ")"; done
+    kids=$(echo $kids); [ -z "$kids" ] && break
+    all="$all $kids"; frontier="$kids"
+  done
+  pids=$(echo $all | tr " " "\n" | sort -un)
   # never touch the other GPU
   for pid in $pids; do
     env_of "$pid" | grep -qx "CUDA_VISIBLE_DEVICES=$other" && continue
@@ -455,7 +463,10 @@ cmd_status() {
     [ -n "$pids" ] && [ "$code" = 200 ] || bad=$((bad + 1))
     echo "  replica 127.0.0.1:$port gpu=$(( port - 8001 )) pids=[${pids% }] health=$code models=[$(models_of "$port")]"
   done
-  local stray; stray=$(vllm_pids | while read -r p; do env_of "$p" | grep -q '^HW_REPLICA_PORT=' || echo "$p"; done | tr '\n' ' ')
+  local stray; stray=$(vllm_pids | while read -r p; do
+    env_of "$p" | grep -q '^HW_REPLICA_PORT=' && continue
+    pp=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); [ -n "$pp" ] && env_of "$pp" | grep -q '^HW_REPLICA_PORT=' && continue   # EngineCore of a replica
+    echo "$p"; done | tr '\n' ' ')
   [ -n "$stray" ] && { echo "  stray vLLM processes (not started by cluster.sh): $stray"; bad=$((bad + 1)); }
   code=$(http "http://127.0.0.1:$LB_PORT/lb/health")
   echo "  nginx  :$LB_PORT master=$(nginx_master || echo -) lb/health=$code no-key=$(http "http://127.0.0.1:$LB_PORT/v1/models") conf=${NGINX_CONF:--}"

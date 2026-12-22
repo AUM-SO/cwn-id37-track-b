@@ -1,0 +1,48 @@
+{
+  "tag": "hw-37b-01an7l",
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "train_seconds": 2084.8,
+  "best_epoch": 3,
+  "files": [
+    {
+      "name": "adapter.tar.gz",
+      "sha256": "8137aeaafb8f6aa6a42f3df98b450e89cb9f891dd70cdc2c2018fadbbe37cbad",
+      "bytes": 122442420
+    }
+  ],
+  "adapter_files": [
+    {
+      "name": "adapter/README.md",
+      "sha256": "ef3bd701fb4b4be36749ecac8064a7bfb221442baa2cc593eb2cf34981a25d87",
+      "bytes": 5208
+    },
+    {
+      "name": "adapter/adapter_config.json",
+      "sha256": "fb780e0311a1d954606d67076b04733382f1467ffb234977ef37f70157ac4d76",
+      "bytes": 1207
+    },
+    {
+      "name": "adapter/adapter_model.safetensors",
+      "sha256": "5d2dac57cd9db49233bc40644be47d2240271e5efd527d231341455f1b1b5167",
+      "bytes": 132187888
+    }
+  ],
+  "method": "qlora",
+  "lora_rank": 16,
+  "seed": 2152621145,
+  "served_as": "vLLM --lora-modules voc=<results>/train/weights/adapter (model \"voc\"; Baseline = \"base\")",
+  "val_selected": {
+    "macro_f1": 0.5962,
+    "val_loss": 0.1227,
+    "epoch": 3,
+    "step": 1500
+  },
+  "val_last": {
+    "macro_f1": 0.5962,
+    "val_loss": 0.1227,
+    "epoch": 3,
+    "step": 1500
+  },
+  "note": "validation macro_f1 here = argmax of the 4 label logits (teacher forcing); eval_val.py measures the served model through NGINX → val_predictions.jsonl",
+  "ts_utc": "2026-12-22T08:02:00.796Z"
+}

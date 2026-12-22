@@ -1,0 +1,48 @@
+{
+  "tag": "hw-37b-01an7l",
+  "t0_utc": "2026-12-22T08:52:47.463Z",
+  "stop_utc": "2026-12-22T08:53:17.709Z",
+  "restart_utc": "2026-12-22T08:54:17.814Z",
+  "stopped_upstreams": [
+    "127.0.0.1:8002"
+  ],
+  "n_users": 64,
+  "run": 1,
+  "duration_s": 90,
+  "kill_called_utc": "2026-12-22T08:53:17.463Z",
+  "stop_offset_s": 30.246,
+  "windows": {
+    "errors_0_30": 0,
+    "errors_30_40": 32,
+    "errors_40_90": 0,
+    "stream_broken_0_30": 0,
+    "stream_broken_30_40": 32,
+    "stream_broken_40_90": 0,
+    "requests_0_30": 5995,
+    "requests_30_40": 1346,
+    "requests_40_90": 6794
+  },
+  "pass": true,
+  "nginx_error_log_lines": [
+    "2026/12/22 08:53:17 [error] 60302#60302: *7112 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7162 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7103 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7111 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7128 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7236 upstream prematurely closed connection while reading response header from upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"host.docker.internal:18080\"",
+    "2026/12/22 08:53:17 [warn] 60302#60302: *7236 upstream server temporarily disabled while reading response header from upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"host.docker.internal:18080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7229 recv() failed (104: Unknown error) while reading response header from upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"host.docker.internal:18080\"",
+    "2026/12/22 08:53:17 [warn] 60302#60302: *7229 upstream server temporarily disabled while reading response header from upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"host.docker.internal:18080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7149 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7158 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7136 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7118 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7157 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7142 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7147 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7153 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7110 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7138 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\"",
+    "2026/12/22 08:53:17 [error] 60302#60302: *7125 upstream prematurely closed connection while reading upstream, client: 127.0.0.1, server: , request: \"POST /v1/chat/completions HTTP/1.1\", upstream: \"http://127.0.0.1:8002/v1/chat/completions\", host: \"127.0.0.1:8080\""
+  ]
+}

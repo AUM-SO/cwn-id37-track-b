@@ -21,7 +21,9 @@ test('GPU-E2E first 10 of ORDER through the web', async ({ page, request }) => {
   expect(stamp).toContain('gpu');
   if (process.env.VAST_ID) expect(stamp).toContain(process.env.VAST_ID);
   expect(rows.every((x) => x['request-id'])).toBe(true);
-  await page.waitForTimeout(2500); // results table with the build-stamp stays on screen
+  await page.waitForTimeout(1500);
+  await page.getByTestId('build-stamp').scrollIntoViewIfNeeded(); // the build-stamp (bottom corner) must be on screen
+  await page.waitForTimeout(2500);
   // the same scene ends on /telemetry: both GPU groups up
   await page.context().clearCookies();
   await loginOk(page, 'admin1');
