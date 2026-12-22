@@ -1,21 +1,12 @@
-// Shared helpers for the SiteGate Playwright suite (mock mode).
+// Shared helpers for the VoiceOfCustomer Playwright suite (mock mode).
 const { expect } = require('@playwright/test');
 
 const PASS = 'Hw-test-pass';
 const TEST_KEY = process.env.TEST_KEY || 'hw-test-key';
 const FINAL = ['OK', 'WARN', 'ALERT', 'INVALID', 'ERROR'];
-const MB5 = 5 * 1024 * 1024;
 
-/** Fake image bytes: correct magic number, padded with zeros to `size` bytes. */
-function img(name, size = 2048) {
-  const isPng = name.toLowerCase().endsWith('.png');
-  const head = isPng ? [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] : [0xff, 0xd8, 0xff, 0xe0];
-  const buf = Buffer.alloc(Math.max(size, head.length));
-  Buffer.from(head).copy(buf);
-  return { name, mimeType: isPng ? 'image/png' : 'image/jpeg', buffer: buf };
-}
-const many = (prefix, n, ext = 'jpg') =>
-  Array.from({ length: n }, (_, i) => img(`${prefix}_${String(i + 1).padStart(3, '0')}.${ext}`));
+/** n message lines sharing one body, e.g. many('[[neg:85]] ส่งช้า', 3). */
+const many = (text, n) => Array.from({ length: n }, (_, i) => `${text} ${i + 1}`);
 
 async function testApi(request, path, body) {
   const r = await request.post(path, { headers: { 'X-Test-Key': TEST_KEY }, data: body ?? {} });
@@ -36,9 +27,9 @@ async function loginOk(page, user) {
 }
 
 /** Submit through the UI. Returns after the page leaves /submit (201) or shows submit-error. */
-async function submitUi(page, files, { urgent = false } = {}) {
+async function submitUi(page, lines, { urgent = false } = {}) {
   await page.goto('/submit');
-  await page.getByTestId('submit-files').setInputFiles(files);
+  await page.getByTestId('submit-text').fill(Array.isArray(lines) ? lines.join('\n') : lines);
   if (urgent) await page.getByTestId('submit-urgent').check();
   const resp = page.waitForResponse((r) => r.url().includes('/api/batches') && r.request().method() === 'POST');
   await page.getByTestId('submit-send').click();
@@ -48,17 +39,9 @@ async function submitUi(page, files, { urgent = false } = {}) {
 }
 
 /** Submit through the API with the page's session cookie (used for bulk setup only). */
-async function submitApi(page, files, { urgent = false } = {}) {
-  const form = new FormData();
-  for (const f of files) form.append('files', new Blob([f.buffer], { type: f.mimeType }), f.name);
-  if (urgent) form.set('urgent', '1');
-  const cookies = await page.context().cookies();
-  const r = await fetch(new URL('/api/batches', page.url()).toString(), {
-    method: 'POST',
-    headers: { cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') },
-    body: form,
-  });
-  return { status: r.status, retryAfter: r.headers.get('retry-after') };
+async function submitApi(page, lines, { urgent = false } = {}) {
+  const r = await page.request.post('/api/batches', { data: { text: lines.join('\n'), urgent } });
+  return { status: r.status(), retryAfter: r.headers()['retry-after'] ?? null };
 }
 
 async function readRows(page) {
@@ -80,14 +63,14 @@ async function waitFinal(page, n, timeoutMs = 60000) {
 }
 const rowOf = (rows, item) => rows.find((r) => r.item === item);
 
-/** Submit one file as staff1 and return its final status. */
-async function statusOf(page, name) {
+/** Submit one message as staff1 and return its row once final. */
+async function rowFor(page, text) {
   await loginOk(page, 'staff1');
-  const r = await submitUi(page, [img(name)]);
+  const r = await submitUi(page, [text]);
   expect(r.status()).toBe(201);
   const rows = await waitFinal(page, 1);
-  await expect(page.locator(`[data-testid="result-row"][data-item="${name}"]`)).toBeVisible();
-  return rowOf(rows, name).status;
+  await expect(page.getByTestId('result-row')).toHaveCount(1);
+  return rows[0];
 }
 
-module.exports = { PASS, MB5, img, many, reset, pause, login, loginOk, submitUi, submitApi, readRows, waitFinal, rowOf, statusOf };
+module.exports = { PASS, many, reset, pause, login, loginOk, submitUi, submitApi, readRows, waitFinal, rowOf, rowFor };

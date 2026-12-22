@@ -1,0 +1,172 @@
+{
+  "goal": "สร้างระบบ VoiceOfCustomer (ข้อ 2 · แทร็ก B · ป้ายเครื่อง hw-37b-01an7l) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง NGINX/mock-ai พอร์ต 3430 และชุด AI: เทรน QLoRA Qwen3-4B-Instruct-2507 (≤ 60 นาที), vLLM 2 GPU (8001 · 8002) หลัง NGINX c1/c2/c3, สคริปต์วัดชุดลับ/loadgen/failover และ Live Training Dashboard",
+  "name": "voc37b",
+  "blocks": [
+    {
+      "id": "B01",
+      "title": "โครงโปรเจกต์ Docker Compose, .env.example และ package ของ VoiceOfCustomer",
+      "size": "S",
+      "depends_on": [],
+      "skill": "cyolo",
+      "difficulty": 2,
+      "output": "docker-compose.yml",
+      "done": "docker-compose.yml มี name: voc37b, 5 service (web, db, nginx, mock-ai-0, mock-ai-1), เว็บที่ 127.0.0.1:${WEB_PORT:-3430}, ส่ง AI_MODEL (ค่าเริ่มต้น voc) VAST_INSTANCE_ID GIT_COMMIT เข้า web, mock-ai ฟัง 8001 และ 8002 และ .env.example เป็นโหมดจำลอง STUDENT_TAG=hw-37b-01an7l",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 5, 7.1, 8. แก้ docker-compose.yml, .env.example, web/package.json (name voc-web), web/Dockerfile, web/lib/db.ts (ชื่อฐานข้อมูล ผู้ใช้ และรหัสตั้งต้น = voc), ลบ volume หรือ env ของไฟล์ภาพที่ไม่ใช้. cp .env.example .env && docker compose up -d --build ต้องรันได้โดยไม่แก้ไฟล์"
+    },
+    {
+      "id": "B02",
+      "title": "โลโก้ VoiceOfCustomer",
+      "size": "S",
+      "depends_on": [],
+      "skill": "image",
+      "difficulty": 1,
+      "output": "web/public/logo.png",
+      "done": "โลโก้รูปกล่องข้อความ 3 สี เขียว เหลือง แดง แบบ flat พื้นเรียบ ไม่มีตัวหนังสือ",
+      "detail": "แทนโลโก้เดิม web/public/logo.svg ที่เป็นรูปหมวกนิรภัย"
+    },
+    {
+      "id": "B03",
+      "title": "PostgreSQL schema สำหรับข้อความ migration และ seed",
+      "size": "S",
+      "depends_on": [
+        "B01"
+      ],
+      "skill": "cyolo",
+      "difficulty": 2,
+      "output": "web/db/schema.sql",
+      "done": "ตาราง items มีคอลัมน์ text TEXT NOT NULL และ filename = ลำดับในชุดเริ่มที่ \"1\", ตารางอื่นครบเดิม, migrate และ seed 4 บัญชีรันซ้ำได้",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 2. แก้ web/db/schema.sql, web/db/migrate.ts, web/db/seed.ts เท่านั้น ชื่อคอลัมน์เดิมทั้งหมดคงไว้ (state, status, original_status, seq, attempts, urgent, upstream, request_id, raw, answer, received_at) เพื่อให้โค้ดอื่นใช้ต่อได้"
+    },
+    {
+      "id": "B04",
+      "title": "กติกา R1-R4 G1-G10 BUG_MODE, การคิด conf_pct จาก logprobs และ unit test",
+      "size": "M",
+      "depends_on": [
+        "B01"
+      ],
+      "skill": "review",
+      "difficulty": 3,
+      "output": "web/lib/rules.ts",
+      "done": "web/lib/rules.ts (evaluateStatus(answer, L), splitText, textLength, checkBatch, queueCap, RED_BELOW 60.0), web/lib/answer.ts, web/lib/prompt.ts, ai/common/{prompt.py,answer.py,nonce.py,answer_cases.json}, web/tests/*.test.ts และ ai/common/test_answer.py ผ่านทั้งหมด ครบทุกค่าขอบใน TEST-DATA.md ทั้ง BUG_MODE 0 และ 1",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/hw/docs/REQUIREMENTS.md หัวข้อ 2, /workspace/id37b/hw/docs/TEST-DATA.md, /workspace/id37b/hw/docs/BUGS-SECRET.md, /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 5-6 และ /workspace/id37b/ref/homework/problems/02_voice_of_customer.md หัวข้อ 4-5. ส่วนนำ regex ^\\[\\[([^\\]:]*):(\\d{1,3})\\]\\] ตามด้วยช่องว่าง 1 ตัว (มีหรือไม่มีก็ได้) ไม่นับใน L. answer.ts export answerFromCompletion(body) → {raw, answer|null} จาก body ของ /v1/chat/completions ตามขั้นตอน 4 ข้อของ DESIGN หัวข้อ 5 และ answer.py ทำแบบเดียวกัน ทั้งคู่ทดสอบกับ answer_cases.json ชุดเดียว (รวมกรณี token คร่อมเครื่องหมายคำพูด, หลาย token, JSON เสีย, label นอกรายการ, code fence, logprobs หาย). system prompt ภาษาอังกฤษหรือไทยแบบสั้น (ไม่เกิน 120 token) อธิบาย 4 label และให้ตอบเฉพาะ {\"label\": \"...\"} prompt.ts กับ prompt.py ต้องตรงกันทุกไบต์และมี test เทียบ. BUG_MODE อ่านใน rules.ts ที่เดียว ห้ามใส่คำใบ้ใน UI หรือ log. แก้ web/lib/report.ts web/lib/access.ts เฉพาะคำเฉพาะของระบบเดิม",
+      "worker": "yolo",
+      "max_rounds": 2
+    },
+    {
+      "id": "B05",
+      "title": "Mock AI รูปแบบ vLLM และ NGINX โหมดจำลอง",
+      "size": "S",
+      "depends_on": [
+        "B01"
+      ],
+      "skill": "cyolo",
+      "difficulty": 2,
+      "output": "mock-ai/server.py",
+      "done": "mock-ai/server.py ตอบ POST /v1/chat/completions ตาม DESIGN หัวข้อ 5 จากส่วนนำ [[label:conf]] (ไม่มี = neu 90) พร้อม logprobs, รองรับ stream=true (SSE + usage + [DONE]), poison 500 เสมอ, fail2 500 เมื่อ X-Attempt <= 2, MOCK_DELAY_MS, ตรวจ Bearer key และ nginx/nginx.mock.conf ชี้ mock-ai-0:8001 mock-ai-1:8002 log hw-37b-01an7l proxy_buffering off",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 5 และ 7.3. logprob ของ token ค่า label = ln((conf+0.5)/100) และ conf 100 = 0. ทดสอบว่า conf ทุกค่า 0-100 แปลงกลับด้วย floor(exp(x)*100) แล้วได้ค่าเดิม. NGINX ใช้ least_conn, max_fails=1 fail_timeout=10s, proxy_next_upstream error timeout non_idempotent, client_max_body_size 32m, X-Request-Id และ X-Upstream always. หลัง container ของ mock หยุดหรือได้ IP ใหม่ NGINX ต้องยังทำงานได้"
+    },
+    {
+      "id": "B06",
+      "title": "Outbox Dispatcher ส่งข้อความแบบ OpenAI (G4, G5, telemetry)",
+      "size": "M",
+      "depends_on": [
+        "B03",
+        "B04",
+        "B05"
+      ],
+      "skill": "review",
+      "difficulty": 3,
+      "output": "web/dispatcher/index.ts",
+      "done": "web/dispatcher/index.ts ส่ง POST /v1/chat/completions พร้อม X-Attempt, ใช้ answerFromCompletion + evaluateStatus(answer, L), คำตอบแปลงไม่ได้นับเป็นไม่สำเร็จตาม G5, ลบโค้ดโหลดไฟล์ภาพทั้งหมด, unit test ท้ายไฟล์ผ่าน",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 3, 5, 6. G4 ลำดับการหยิบ, seq ครั้งแรก, SKIP LOCKED, lease, paused, telemetry เดิมถูกต้องแล้ว ห้ามเปลี่ยนพฤติกรรม. เลือก text จาก items. ห้าม log ข้อความลูกค้า. temperature 0, max_tokens 16, logprobs true, top_logprobs 1, model จาก env AI_MODEL",
+      "worker": "yolo",
+      "max_rounds": 2
+    },
+    {
+      "id": "B07",
+      "title": "API routes: ส่งชุดข้อความ และ test API",
+      "size": "M",
+      "depends_on": [
+        "B03",
+        "B04"
+      ],
+      "skill": "yolo",
+      "difficulty": 3,
+      "output": "web/app/api/batches/route.ts",
+      "done": "POST /api/batches รับ JSON {text, urgent} (และ form-data ช่อง text) ตรวจ G12 G1 G3 G2 G6 แบบ atomic ปฏิเสธแล้วไม่บันทึกรายการใด 429 มี Retry-After และข้อความบอกจำนวนนาที, 201 คืนจำนวนรายการ, reset และ dispatcher route ใช้ได้",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 6-7 และ /workspace/id37b/hw/docs/REQUIREMENTS.md. ใช้ splitText และ checkBatch จาก web/lib/rules.ts (B04) บอกเลขบรรทัดที่ผิดในข้อความ error. ลบโค้ดเขียนไฟล์ภาพ. web/app/api/test/reset/route.ts ต้องคงลำดับล็อก dispatcher_state → items → attempts และลองซ้ำเมื่อเจอ deadlock 40P01. ไฟล์: web/app/api/**"
+    },
+    {
+      "id": "B08",
+      "title": "หน้าเว็บ submit, results, report, telemetry พร้อม data-testid",
+      "size": "M",
+      "depends_on": [
+        "B02",
+        "B07"
+      ],
+      "skill": "yolo",
+      "difficulty": 3,
+      "output": "web/app/results/page.tsx",
+      "done": "หน้า /submit ใช้ submit-text (textarea) + submit-urgent + submit-send + submit-error, /results แสดงข้อความเต็ม label conf_pct และ data-* ครบตาม DESIGN 7.4 เรียงใหม่อยู่บน และ ?sort=priority เรียง ALERT WARN ที่เหลือ, ทุกหน้าใช้ชื่อ VoiceOfCustomer และ build-stamp ครบ",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 7.4 และ /workspace/id37b/hw/docs/USER-STORIES.md US-02, US-18, US-22, US-24. data-item = ลำดับในชุด. ใช้ /logo.svg. U1 = ทีม Facebook, U2 = ทีม LINE. /telemetry ห้ามแสดงข้อความลูกค้า. build-stamp โหมด GPU แสดง VAST_INSTANCE_ID. ข้อความลูกค้าต้อง render แบบ escape เสมอ. หน้าอ่านง่ายที่กว้าง 1280 และ 390 px. ไฟล์: web/app/**/page.tsx, web/app/submit/SubmitForm.tsx, web/app/layout.tsx, web/components/**"
+    },
+    {
+      "id": "B09",
+      "title": "เตรียมข้อมูลและเทรน QLoRA Qwen3-4B (≤ 60 นาที) และวัด validation",
+      "size": "L",
+      "depends_on": [
+        "B04"
+      ],
+      "skill": "yolo",
+      "difficulty": 3,
+      "output": "ai/train/train.py",
+      "done": "prepare_data.py (train 8000 / val 800 ตามสูตร random.Random(SEED), split.json, DATA-CARD.md), train.py (QLoRA, train-log.csv ทุก optimizer step, val-log.csv ทุก epoch, หยุดเองตาม --max-minutes, adapter + adapter.tar.gz, train-config.json, model-card.json, curves.png), eval_val.py (base และ voc ผ่าน NGINX → val_predictions.jsonl) และ unit test ส่วนที่ไม่ใช้ GPU ผ่าน",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. ลบไฟล์ YOLO เดิมใน ai/train แล้วเขียนใหม่. อ้างอิง /workspace/id37b/ref/homework/problems/02_voice_of_customer.md หัวข้อ 2, 3, 6, 10 และ /workspace/id37b/ref/homework/README.md หัวข้อ รูปแบบของไฟล์ผล, ค่าที่ได้จาก nonce, ข้อควรระวังบนเครื่องที่เช่า, K5, K6 และโค้ด /workspace/id37b/ref/labs/lab3_qlora/train.py. ใช้ prompt จาก ai/common/prompt.py. ห้ามแตะ split test. ตัดข้อความที่ 500 ตัวอักษร. loss เฉพาะ token คำตอบ. ค่าเริ่มต้น: 3 epoch, rank 16, batch 16, lr 2e-4, --max-minutes 45, --grad-accum 1, จัดกลุ่มตามความยาว, เลือก checkpoint จาก macro_f1 ของ validation เท่านั้น (คิด label จาก logits ของ 4 คำตอบแบบ batch เพื่อให้เร็ว). ความไม่สมดุลของคลาส: ใช้ class weight ใน loss (คำนวณจากชุดเทรนเท่านั้น จำกัดไม่เกิน 4 เท่า). ต้องทำงานกับ transformers 5 (warmup_steps ไม่ใช่ warmup_ratio) บน RTX 3090 24 GB. val_loss ต้องไม่ถ่วงน้ำหนักและ train_loss บันทึกแบบไม่ถ่วงน้ำหนักด้วยเพื่อให้เทียบ overfitting ได้. split.json: {train:[{id,sha256}],val:[...]} id เช่น train-000123 (เลขแถว) sha256 ของข้อความหลังตัดช่องว่างหัวท้าย พร้อมช่อง seed และเลขแถว. จัดการกรณีข้อความซ้ำกับชุดวัดผลลับ: รายงานจำนวนใน DATA-CARD แต่ไม่ตัดออกเอง. เขียนไฟล์ผลลงโฟลเดอร์ --out (ค่าเริ่มต้น /root/hw/results/train) ขณะรัน และ flush ทุก step. มี --smoke สำหรับลองชุดเล็ก"
+    },
+    {
+      "id": "B10",
+      "title": "GPU serving: vLLM 1 replica ต่อ GPU, NGINX c1/c2/c3 และ cluster.sh",
+      "size": "M",
+      "depends_on": [
+        "B01"
+      ],
+      "skill": "cyolo",
+      "difficulty": 3,
+      "output": "ai/serve/cluster.sh",
+      "done": "ai/serve/cluster.sh start c1|c2|c3, stop, status, kill-gpu1 (ฆ่า replica 8002 และ EngineCore ของ GPU 1 เท่านั้น), nginx/nginx.gpu.conf (8001 + 8002), nginx/nginx_c1.conf, nginx/nginx_c2.conf ไม่มี key จริง ใช้ include, ai/serve/setup.sh ติดตั้งทุกอย่างบนเครื่องเช่า และ bash -n ผ่าน",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. ลบ ai/serve/server.py เดิม. อ้างอิง /workspace/id37b/hw/docs/DESIGN.md หัวข้อ 5, /workspace/id37b/ref/homework/README.md หัวข้อ 2 แทร็ก, การวัด Serving, รูปแบบล็อก NGINX, ข้อควรระวังบนเครื่องที่เช่า และ /workspace/id37b/ref/labs/lab3_qlora/serve.sh, /workspace/id37b/ref/labs/lab7/node.sh, /workspace/id37b/ref/labs/lab7/nginx.conf. vLLM: --served-model-name base --enable-lora --lora-modules voc=/root/hw/results/train/weights/adapter --max-lora-rank 16 --max-model-len 2048 --max-num-seqs 256 (c1 = 1, c2/c3 = 256) --gpu-memory-utilization 0.90 --host 127.0.0.1 ปิด log ของ request (ตรวจชื่อ flag จาก vllm serve --help ตอนรัน) CUDA_VISIBLE_DEVICES=0 พอร์ต 8001, =1 พอร์ต 8002. API key อ่านจากไฟล์ chmod 600 ไม่โผล่ใน ps. NGINX ฟัง 8080 ตรวจ Bearer key ตอบ 401, proxy_buffering off, fail_timeout 30s, access_log และ error_log ที่ /root/hw/results/serving/ ห้ามลบหรือตัดล็อกเมื่อสลับ c1 c2 c3 (ใช้ nginx -s reload). ก่อน start ต้องรอให้หน่วยความจำ GPU ว่างจริงและกำจัด process VLLM::EngineCore ที่ค้าง. รอ /health พร้อม timeout 10 นาที. setup.sh แยก venv ของ vLLM กับของ train เพื่อไม่ให้ transformers ชนกัน"
+    },
+    {
+      "id": "B11",
+      "title": "สคริปต์วัดชุดลับ, loadgen SSE, failover และ Live Training Dashboard",
+      "size": "L",
+      "depends_on": [
+        "B04",
+        "B05"
+      ],
+      "skill": "yolo",
+      "difficulty": 3,
+      "output": "ai/loadgen/loadgen.py",
+      "done": "ai/eval/run_eval.py + score.py, ai/loadgen/loadgen.py + summarize.py + failover.py, ai/run_load_failover.sh, ai/rehearse_mock.sh, dashboard/ (server.py app.js capture.js backcheck.js) ปรับเป็นแทร็ก B ครบ และซ้อมกับ mock-ai จริงผ่าน NGINX แบบย่อเวลาได้ผลที่ summarize.py คำนวณซ้ำตรง",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. อ้างอิง /workspace/id37b/ref/homework/README.md หัวข้อ การวัดคุณภาพบนชุดวัดผลลับ, การวัด Serving, รูปแบบของไฟล์ผล, schema ของ predictions.jsonl, ระบบหลักฐานขั้นที่ 4, K7-K11, K15 และ /workspace/id37b/ref/homework/problems/02_voice_of_customer.md หัวข้อ 6, 8 และ /workspace/id37b/ref/labs/lab7/loadgen.py. nonce 01an7lyf64w2, tag hw-37b-01an7l, API model ชื่อ base และ voc. run_eval.py: ORDER, 4 คำขอพร้อมกัน, base → baseline_predictions.jsonl แล้ว voc → predictions.jsonl, raw และ answer จาก ai/common/answer.py, ไม่ส่งซ้ำ, error นับผิด. loadgen.py: closed-loop think time 0, asyncio, stream + include_usage, ขั้น 1 2 4 8 16 32 64 128 256 512, warm-up 10 + วัด 60 วินาที, หยุดเมื่อไม่ผ่าน SLO 2 ขั้นติด, t_first = chunk แรกที่ content ไม่ว่าง, completion_tokens < 2 หรือไม่มี [DONE] เป็น error, stream_broken, timeout 60 วินาที, บันทึกทุกคำขอรวม warm-up, เพียงพอสำหรับ 512 ผู้ใช้โดย client ไม่เป็นคอขวด (ตรวจ ulimit). SLO ttft p95 ≤ 2000, speed p5 ≥ 15.0, error < 1%. failover.py: N_f, หยุดวินาทีที่ 30 ด้วย cluster.sh kill-gpu1, นับ stream_broken แยก. dashboard: กราฟ train loss, val loss, macro_f1 จากไฟล์ log ของ ai/train (คอลัมน์ตาม README), ช่อง eval อ่าน baseline_predictions.jsonl และ predictions.jsonl. capture.js จับทุก 20 วินาทีตรงจังหวะและส่งภาพผ่าน HTTP ไปที่ dashboard server ปลายทาง (ไม่ใช้ ssh ต่อภาพ) พร้อมลองซ้ำภายใน 60 วินาที. ตัวเลือกย่อเวลา (--warmup --measure --levels) ใช้ซ้อมเท่านั้น"
+    },
+    {
+      "id": "B12",
+      "title": "รวมระบบ รันโหมดจำลอง และ smoke test",
+      "size": "M",
+      "depends_on": [
+        "B06",
+        "B08",
+        "B09",
+        "B10",
+        "B11"
+      ],
+      "skill": "cyolo",
+      "difficulty": 3,
+      "output": "TEST.md",
+      "done": "cp .env.example .env && docker compose up -d --build แล้ว GET http://127.0.0.1:3430/api/health ตอบ 200 {\"status\":\"ok\"}, unit test ทั้งหมดผ่าน และ scripts/smoke.mjs ผ่านครบ (login 4 บัญชี, R1-R4 ทุกค่าขอบ, G1-G12, upstream 2 ตัว, หยุด mock-ai-1 แล้วงานยังจบ) พร้อมบันทึกผลจริงใน TEST.md",
+      "detail": "ใน app/ มีโค้ดตั้งต้นของระบบ SiteGate (แทร็ก A ภาพ + YOLO) อยู่แล้ว ให้แก้ไฟล์เดิมเป็น VoiceOfCustomer แก้เท่าที่จำเป็น เก็บส่วนที่ใช้ได้ (login, สิทธิ์, G4, G5, telemetry, report, build-stamp) และลบของเดิมที่ไม่ใช้แล้ว ห้ามเหลือคำว่า SiteGate, ไซต์, hw-37a, qc99yz, /v1/detect ในไฟล์ของบล็อกนี้. ปรับ scripts/smoke.mjs เป็นข้อความตาม /workspace/id37b/hw/docs/TEST-DATA.md แล้วรันจริงกับ docker compose บน docker ของเครื่องนี้ แก้บั๊กที่พบในทุกไฟล์ได้. ตรวจว่า grep -ri \"sitegate\\|hw-37a\\|qc99yz\\|yolo11\\|/v1/detect\" ใน app/ ไม่เหลือ. ตรวจ BUG_MODE=1 แล้ว TC-R1-2 TC-R3-2 TC-G6-2 ผิดและค่าขอบอื่นถูก แล้วคืนเป็น 0. ตรวจ logs/nginx_access.log ตรง log_format hw. ห้ามทิ้ง .env, node_modules, .next, ข้อมูลทดสอบไว้ใน app/. จบแล้ว docker compose down -v",
+      "exclusive": true
+    }
+  ]
+}
